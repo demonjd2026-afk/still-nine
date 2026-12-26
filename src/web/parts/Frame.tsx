@@ -20,7 +20,7 @@ function Tabs({ where }: { where: 'top' | 'bottom' }) {
   return (
     <nav className={`tabs tabs-${where}`} aria-label="Main">
       {TABS.map((t) => {
-        const here = path === t.href;
+        const here = path === t.href || (path === '/run' && t.href === '/new');
         return (
           <a
             key={t.href}
@@ -29,7 +29,7 @@ function Tabs({ where }: { where: 'top' | 'bottom' }) {
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey) return;
               e.preventDefault();
-              if (here) return;
+              if (path === t.href && t.href !== '/room') return;
               if (t.href === '/room') demo.go();
               else go(t.href);
             }}

@@ -530,7 +530,7 @@ export class Room extends DurableObject<Env> {
       strays: findStrays(people, meta.plan.facts),
       events: this.sql.exec('SELECT * FROM event ORDER BY id DESC LIMIT 120').toArray().reverse() as unknown as RoomView['events'],
       thinking: this.thinking, modelCalls: meta.modelCalls, modelDown: meta.modelDown,
-      telegramBot: telegramOn(this.env) ? this.env.TELEGRAM_BOT! : null,
+      telegramBot: telegramOn(this.env) ? this.env.TELEGRAM_BOT! : null, standIn: Boolean(this.env.STAND_IN),
     };
   }
 }

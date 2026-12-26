@@ -6,6 +6,7 @@
 import app, { Meter as SiteMeter, Room as SiteRoom } from '../src/server/worker.ts';
 import type { Env } from '../src/server/env.ts';
 import { LiteralReader } from '../test/fakes.ts';
+import { toFact } from '../src/core/drafter.ts';
 import type { Fact } from '../src/core/types.ts';
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -31,20 +32,22 @@ function pickActions(digest: string) {
   return { thought: 'Known errors first, then the people who only said ok.', actions: actions.slice(0, 8), done: false };
 }
 
-const standIn = (facts: Fact[]) => ({
+/** The reader's instructions list each fact with its new and old value. The stand-in works from those. */
+function factsIn(system: string): Fact[] {
+  return [...system.matchAll(/"(\w+)" \(([^,]+), for example "([^"]+)" or "([^"]+)"\)/g)].map(([, , label, now, was], i) => toFact(label!, was!, now!, i));
+}
+
+const standIn = {
   async run(_model: string, input: { messages: { content: string }[] }) {
     const [system, user] = input.messages.map((m) => m.content) as [string, string];
     await pause(250);
     if (system.startsWith('You are Still Nine')) return { response: JSON.stringify(user.includes('What happened') ? { actions: [], done: true } : pickActions(user)) };
     if (system.startsWith('You turn')) return { response: '{}' };
-    return { response: await new LiteralReader(facts).complete({ role: 'reader', system, user, maxTokens: 0 }) };
+    return { response: await new LiteralReader(factsIn(system)).complete({ role: 'reader', system, user, maxTokens: 0 }) };
   },
-});
+};
 
-const offline = (env: Env): Env => ({ ...env, AI: standIn([
-  { key: 'time', label: 'Time', kind: 'time', oldValue: '9:00 AM', newValue: '8:30 AM' },
-  { key: 'place', label: 'Place', kind: 'text', oldValue: 'Block A', newValue: 'Block C' },
-]) as unknown as Ai });
+const offline = (env: Env): Env => ({ ...env, AI: standIn as unknown as Ai });
 
 export class Room extends SiteRoom {
   constructor(ctx: DurableObjectState, env: Env) {

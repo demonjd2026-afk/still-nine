@@ -32,12 +32,14 @@ function LiveTest() {
     const out: Outcome[] = [];
     let next = 0;
     let rules = 0;
+    let standIn = false;
     const worker = async () => {
       while (next < CASES.length && !stop.current) {
         const i = next++;
         try {
           const a = await api.evaluate(i);
           if (a.readBy === 'rules') rules++;
+          standIn ||= a.standIn;
           out.push({ case: CASES[i]!, got: a.got, readBy: a.readBy });
           setDone([...out]);
         } catch (e) {
@@ -47,7 +49,8 @@ function LiveTest() {
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    if (rules) setNote(`${rules} replies were read by the fallback rules because the model did not answer.`);
+    if (standIn) setNote('These are results for the offline stand-in, not for an AI model. Do not quote them.');
+    else if (rules) setNote(`${rules} replies were read by the fallback rules because the model did not answer.`);
     setState(stop.current ? 'stopped' : 'finished');
   };
 

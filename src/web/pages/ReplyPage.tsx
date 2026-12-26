@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { RecipientView } from '../../shared/view.ts';
-import { api, fromHash, telegramHref } from '../api.ts';
+import { api, fromHash, Gone, telegramHref } from '../api.ts';
 import { useAction } from '../hooks.ts';
 import { Mark } from '../parts/Icon.tsx';
 
@@ -10,6 +10,7 @@ export function ReplyPage() {
   const [room, token] = hash ?? ['', ''];
   const [view, setView] = useState<RecipientView | null>(null);
   const [problem, setProblem] = useState<string | null>(hash ? null : 'This link is incomplete. Open it again from the message you were sent.');
+  const [gone, setGone] = useState(false);
   const [text, setText] = useState('');
 
   const load = useCallback(async () => {
@@ -17,15 +18,16 @@ export function ReplyPage() {
       setView(await api.recipient(room, token));
       setProblem(null);
     } catch (e) {
+      if (e instanceof Gone) setGone(true);
       setProblem(e instanceof Error ? e.message : 'This link did not open.');
     }
   }, [room, token]);
   useEffect(() => {
-    if (!room) return;
+    if (!room || gone) return;
     void load();
     const t = setInterval(() => document.visibilityState === 'visible' && void load(), 2500);
     return () => clearInterval(t);
-  }, [load, room]);
+  }, [load, room, gone]);
 
   const send = useAction(async () => {
     await api.reply(room, token, text.trim());

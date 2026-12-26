@@ -10,5 +10,5 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Meter"] }],
-  "vars": { "READER_MODELS": "stand-in", "OPERATOR_MODELS": "stand-in", "DAILY_MODEL_CALLS": "100000" }
+  "vars": { "STAND_IN": "1", "READER_MODELS": "stand-in", "OPERATOR_MODELS": "stand-in", "DAILY_MODEL_CALLS": "100000" }
 }

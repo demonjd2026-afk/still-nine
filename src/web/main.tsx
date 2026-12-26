@@ -17,6 +17,7 @@ import { useRoute } from './router.tsx';
 const PAGES: Record<string, { page: () => React.ReactNode; title: string }> = {
   '/': { page: Landing, title: 'Still Nine: who still believes the old plan?' },
   '/room': { page: RoomPage, title: 'The building | Still Nine' },
+  '/run': { page: RoomPage, title: 'Your change | Still Nine' },
   '/new': { page: NewPage, title: 'What changed? | Still Nine' },
   '/how': { page: HowPage, title: 'How it works | Still Nine' },
   '/reply': { page: ReplyPage, title: 'A message for you | Still Nine' },
@@ -45,7 +46,7 @@ function App() {
     document.title = route?.title ?? 'Not found | Still Nine';
   }, [route]);
   // A room or reply link is identified by its hash, so a new one starts the page afresh.
-  return <Page key={path === '/room' || path === '/reply' ? at : path} />;
+  return <Page key={path === '/room' || path === '/run' || path === '/reply' ? at : path} />;
 }
 
 createRoot(document.getElementById('root')!).render(

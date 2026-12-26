@@ -75,6 +75,13 @@ describe('messages from the model', () => {
     ['a phone number', 'It is 8:30 in Block C. Call 98765 43210 ok?'],
   ])('refuses %s', (_, text) => expect(check(text).ok).toBe(false));
   it('refuses a question that gives the answer away', () => expect(check('You know it is 8:30 now, right?', 'ask').ok).toBe(false));
+  it('never sends the same words twice in a row, and every second try passes the check too', () => {
+    for (const tool of ['ask', 'correct'] as const) {
+      const second = template(tool, plan, { ...p, lastTool: tool });
+      expect(second).not.toBe(template(tool, plan, p));
+      expect(check(second, tool)).toEqual({ ok: true });
+    }
+  });
   it('has templates that pass its own check', () => {
     expect(check(template('ask', plan, p), 'ask')).toEqual({ ok: true });
     expect(check(template('correct', plan, p))).toEqual({ ok: true });

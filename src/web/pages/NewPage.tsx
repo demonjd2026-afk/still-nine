@@ -48,7 +48,7 @@ export function NewPage() {
     }
   });
   const create = useAction(async () => {
-    go(roomHref(await api.create({ title, facts: rows, callBudget: calls, minutes, people: list })));
+    go(roomHref(await api.create({ title, facts: rows, callBudget: calls, minutes, people: list }), 'run'));
   });
   const edit = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const complete = title.trim() !== '' && rows.length > 0 && rows.every((r) => r.label.trim() && r.oldValue.trim() && r.newValue.trim());

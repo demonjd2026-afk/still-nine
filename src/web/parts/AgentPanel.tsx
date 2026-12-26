@@ -32,6 +32,7 @@ export function AgentPanel({ view, onPick }: { view: RoomView; onPick: (id: stri
       <p className="now" data-busy={view.phase === 'running' || undefined} role="status">
         {now(view)}
       </p>
+      {view.standIn && <p className="notice">No AI model is running here. A small set of rules is standing in for it, so judge the app by this, not the agent.</p>}
       {view.modelDown && (
         <p className="notice">
           The language model is not answering ({view.modelDown}). Built-in rules are running instead. They can spot a wrong time, but they never mark anyone as having the new plan.

@@ -65,6 +65,8 @@ export interface RoomView {
   modelCalls: number;
   modelDown: string | null;
   telegramBot: string | null;
+  /** True when rules are answering in place of an AI model. */
+  standIn: boolean;
 }
 
 export interface RecipientView {

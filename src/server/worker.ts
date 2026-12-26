@@ -147,7 +147,8 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
     }
   }
 
-  if (area === 'r' && id && action && /^[\w-]{16}$/.test(id) && /^[\w-]{24}$/.test(action)) {
+  if (area === 'r') {
+    if (!id || !action || !/^[\w-]{16}$/.test(id) || !/^[\w-]{24}$/.test(action)) return problem('This link is not valid. Open it again from the message you were sent.', 404);
     if (post) {
       const input = await body(request, z.object({ text: z.string().trim().min(1).max(MAX_REPLY) }));
       if (input instanceof Response) return input;
@@ -168,7 +169,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
     if (limited) return limited;
     const reading = await readReply(c.reply, EVAL_FACTS, new SiteModel(env));
     const seen = interpret(reading, c.reply, EVAL_FACTS);
-    return json({ got: Object.fromEntries(seen.findings.map((f) => [f.fact, f.verdict])), readBy: reading.readBy, claims: reading.claims, dropped: seen.dropped.length, failed: reading.failed ?? null });
+    return json({ got: Object.fromEntries(seen.findings.map((f) => [f.fact, f.verdict])), readBy: reading.readBy, claims: reading.claims, dropped: seen.dropped.length, standIn: Boolean(env.STAND_IN), failed: reading.failed ?? null });
   }
   return problem('Not found.', 404);
 }

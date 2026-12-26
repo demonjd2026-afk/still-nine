@@ -50,6 +50,21 @@ describe('places', () => {
     expect(findMentions(place, text)).toEqual([]));
 });
 
+describe('other kinds of change', () => {
+  const gate = { key: 'place', label: 'Place', kind: 'text' as const, oldValue: 'Gate 2', newValue: 'Gate 5' };
+  const shift = { key: 'time', label: 'Time', kind: 'time' as const, oldValue: '10 PM', newValue: '9:30 PM' };
+  const day = { key: 'day', label: 'Day', kind: 'text' as const, oldValue: 'Friday', newValue: 'Monday' };
+  it.each([
+    [gate, '9.30 at gate 5', 'new'],
+    [gate, 'ok 10pm gate 2', 'old'],
+    [gate, 'gate 7', 'other'],
+    [shift, '9.30 at gate 5', 'new'],
+    [shift, 'ok 10pm gate 2', 'old'],
+    [day, 'see you monday', 'new'],
+    [day, 'Friday right', 'old'],
+  ])('$label in "%s"', (fact, text, want) => expect(findMentions(fact, text).map((m) => m.verdict)).toEqual([want]));
+});
+
 describe('comparing a value', () => {
   it('reads bare values', () => {
     expect(compare(time, '9').verdict).toBe('old');

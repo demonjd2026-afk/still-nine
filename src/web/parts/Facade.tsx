@@ -14,7 +14,7 @@ const FIGURES = [
 
 function Window({ p, index, picked, onPick }: { p: PersonView; index: number; picked: boolean; onPick: (id: string) => void }) {
   const text = onTheGlass(p);
-  const label = `${p.name}, ${p.role}. ${STATUS[p.status].name}${text && text !== '?' ? `: ${text}` : ''}.`;
+  const label = `${p.name}${p.role ? `, ${p.role}` : ''}. ${STATUS[p.status].name}${text && text !== '?' ? `: ${text}` : ''}.`;
   return (
     <button
       type="button"

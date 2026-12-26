@@ -78,7 +78,8 @@ function Approve({ view, room }: { view: RoomView; room: RoomRef }) {
 }
 
 function PersonLink({ view, p, token }: { view: RoomView; p: PersonView; token: string | undefined }) {
-  if (!token || view.phase === 'draft') return null;
+  if (!token) return null;
+  if (view.phase === 'draft') return <p className="notice">{view.mode === 'demo' ? 'You have a window now. Approve the message, and your private link will appear here.' : 'Their private link appears here once you approve the message.'}</p>;
   const href = replyHref(view.id, token);
   if (p.telegram) return <p className="notice">They are connected on Telegram. The agent writes to them there by itself.</p>;
   const telegram = view.telegramBot && telegramHref(view.telegramBot, view.id, token);

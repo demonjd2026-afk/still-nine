@@ -2,6 +2,9 @@ import type { RecipientView } from '../shared/view.ts';
 import type { DraftPlan } from '../core/drafter.ts';
 import type { Verdict } from '../core/types.ts';
 
+/** The link leads nowhere, so asking again will not help. */
+export class Gone extends Error {}
+
 async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
   let response: Response;
@@ -14,6 +17,7 @@ async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}
     throw new Error("Can't reach Still Nine. Check your connection and try again.");
   }
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (response.status === 404) throw new Gone(body.error ?? 'This was not found.');
   if (!response.ok) throw new Error(body.error ?? 'Something broke on our side. Try again.');
   return body;
 }
@@ -34,6 +38,7 @@ export interface NewRoomInput {
 export interface EvalAnswer {
   got: { time: Verdict; place: Verdict };
   readBy: 'model' | 'rules';
+  standIn: boolean;
   failed: string | null;
 }
 
@@ -53,7 +58,7 @@ export const api = {
 };
 
 /** Room keys and private tokens live after the #, which browsers never send to a server. */
-export const roomHref = (r: RoomRef) => `/room#${r.id}.${r.key}`;
+export const roomHref = (r: RoomRef, kind: 'room' | 'run' = 'room') => `/${kind}#${r.id}.${r.key}`;
 export const replyHref = (room: string, token: string) => `${location.origin}/reply#${room}.${token}`;
 
 /** Opens the bot with the private token already filled in. Both parts have a fixed length, so they need no separator. */

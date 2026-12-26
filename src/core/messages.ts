@@ -22,12 +22,17 @@ export function template(tool: ActionTool, plan: Plan, person: PersonState, stra
   const open = openFacts(plan, person);
   const question = join((open.length ? open : plan.facts).map((f) => ASK[f.kind](f)));
   const now = plan.facts.map((f) => f.newValue).join(', ');
+  // The same words twice read like a machine and get the same answer, so a second try is worded differently.
+  const again = person.lastTool === tool;
   switch (tool) {
     case 'ask':
+      if (again) return `Sorry to ask again about ${plan.title}. An "ok" doesn't tell us which plan you have. So, ${question}?`;
       return `Quick check on ${plan.title}: ${question}?`;
     case 'correct':
+      if (again) return `We still have you on the wrong plan for ${plan.title}. Please go by this: ${now}. Now, ${question}?`;
       return `${plan.title} has moved. It is now ${now}. In your own words, ${question}?`;
     case 'resend':
+      if (again) return `Last message before someone calls you. ${plan.title}: ${now}. So, ${question}?`;
       return `This one matters: ${plan.title} is now ${now}. ${question[0]!.toUpperCase()}${question.slice(1)}?`;
     case 'trace':
       return `You mentioned ${stray?.value ?? 'a different value'} for ${plan.title}. Who told you that, or where did you see it?`;
