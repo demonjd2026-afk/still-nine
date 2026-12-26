@@ -21,7 +21,7 @@ const ASK: Record<Fact['kind'], (f: Fact) => string> = {
 export function template(tool: ActionTool, plan: Plan, person: PersonState, stray?: Stray): string {
   const open = openFacts(plan, person);
   const question = join((open.length ? open : plan.facts).map((f) => ASK[f.kind](f)));
-  const now = join(plan.facts.map((f) => `${lower(f)} ${f.newValue}`));
+  const now = plan.facts.map((f) => f.newValue).join(', ');
   switch (tool) {
     case 'ask':
       return `Quick check on ${plan.title}: ${question}?`;

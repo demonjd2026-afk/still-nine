@@ -1,8 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { ActionTool, PersonState, Plan, Stray } from '../core/types.ts';
+import type { ActionTool, Fact, FactBelief, PersonState, Plan, Stray } from '../core/types.ts';
 import type { EventKind, MessageView, RecipientView, RoomView } from '../shared/view.ts';
 import { afterCorrection, applyReply, applySilence, freshPerson } from '../core/belief.ts';
-import { interpret } from '../core/interpret.ts';
+import { interpret, type FactFinding } from '../core/interpret.ts';
 import { announcement, greet, template } from '../core/messages.ts';
 import { decide, type Decision } from '../core/operator.ts';
 import { callList, isClosed, type Situation } from '../core/policy.ts';
@@ -111,7 +111,7 @@ export class Room extends DurableObject<Env> {
     const people = this.people();
     if (!meta || meta.phase === 'done' || people.length >= 40) return null;
     const id = `p${String(people.length + 1).padStart(2, '0')}`;
-    const p = this.newPerson(id, { name, role: 'You', stake: 1 }, false, meta.plan);
+    const p = this.newPerson(id, { name, role: 'Joined from the link', stake: 1 }, false, meta.plan);
     this.savePerson(p);
     if (meta.phase === 'running') this.send(p, 'announce', announcement(meta.plan), false);
     this.push();
@@ -242,9 +242,8 @@ export class Room extends DurableObject<Env> {
       const wasCurrent = p.status === 'current';
       const next: Person = { ...p, ...applyReply(p, seen.findings), heardFrom: seen.heardFrom ?? p.heardFrom };
       if (next.status === 'current' && !wasCurrent) next.currentIn = this.meta()!.round;
-      const open = seen.findings.filter((f) => next.facts[f.fact]!.verdict !== 'new');
-      next.because = next.status === 'current' ? 'They stated every changed fact correctly.' : (open.find((f) => f.verdict !== 'unknown') ?? open[0])?.because ?? next.because;
-      if (reading.failed) next.because = 'The model could not read this, so it stays open.';
+      next.because = reasonFor(next, seen.findings, meta.plan);
+      if (reading.failed && next.status === 'unclear') next.because = 'The model could not read this, so it stays open.';
       if (seen.saysPlanChanged && !p.flagged) {
         next.flagged = true;
         this.log('flag', `${p.name} says the plan changed again. Only you can change it, so the agent kept going.`, p.id, m.text);
@@ -467,7 +466,7 @@ export class Room extends DurableObject<Env> {
       startedAt: meta.startedAt, deadlineAt: meta.deadlineAt, finishedAt: meta.finishedAt, serverNow: Date.now(),
       people: people.map((p) => ({
         id: p.id, name: p.name, role: p.role, stake: p.stake, simulated: p.simulated, status: p.status,
-        facts: meta.plan.facts.map((f) => ({ key: f.key, label: f.label, verdict: p.facts[f.key]!.verdict, value: p.facts[f.key]!.value, quote: p.facts[f.key]!.quote })),
+        facts: meta.plan.facts.map((f) => ({ key: f.key, label: f.label, verdict: p.facts[f.key]!.verdict, value: shown(f, p.facts[f.key]!), quote: p.facts[f.key]!.quote })),
         tries: p.tries, waiting: p.awaitingSince !== null, heardFrom: p.heardFrom, flagged: p.flagged, because: p.because, reached: p.reached,
         thread: (threads.get(p.id) ?? []).map(({ person: _p, read: _r, ...m }) => m),
       })),
@@ -476,6 +475,24 @@ export class Room extends DurableObject<Env> {
       thinking: this.thinking, modelCalls: meta.modelCalls, modelDown: meta.modelDown,
     };
   }
+}
+
+/** Why someone has the status they have, from everything they have said and not only the last reply. */
+function reasonFor(p: Person, latest: FactFinding[], plan: Plan): string {
+  if (p.status === 'current') return 'They stated every changed detail correctly.';
+  for (const f of plan.facts) {
+    const verdict = p.facts[f.key]!.verdict;
+    const label = f.label.toLowerCase();
+    if (verdict === 'other') return `They have a ${label} nobody announced.`;
+    if (verdict === 'old') return `They still have the old ${label}.`;
+  }
+  return latest.find((f) => p.facts[f.fact]!.verdict === 'unknown')?.because ?? p.because;
+}
+
+/** The plan's own spelling where there is one, so "block c" is shown as "Block C". */
+function shown(f: Fact, b: FactBelief): string | null {
+  if (f.kind === 'time' || !b.value) return b.value;
+  return b.verdict === 'new' ? f.newValue : b.verdict === 'old' ? f.oldValue : b.value.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 }
 
 function readLine(p: Person, wasCurrent: boolean): string {
