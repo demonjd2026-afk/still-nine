@@ -139,17 +139,14 @@ button { cursor: pointer; }
 @keyframes string { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ---- side panel ---- */
-.side { display: grid; grid-template-rows: auto 1fr; gap: 0.9rem; min-height: 0; align-content: start; }
+.side { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
+.side > * { flex: none; }
 @media (min-width: 62.01rem) {
   .room { height: 100svh; min-height: 44rem; }
   .room-main { overflow: hidden; }
 }
-.panel, .approve, .outcome { background: var(--surface); border-radius: 10px; padding: 1.1rem 1.25rem; }
-.panel { display: grid; gap: 0.9rem; align-content: start; min-height: 0; }
-.panel-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; position: sticky; top: -1.1rem; background: var(--surface); padding: 0.4rem 0; margin-block: -0.4rem; z-index: 1; }
-.panel h2 { font-size: 1.4rem; }
+.approve, .outcome { background: var(--surface); border-radius: 10px; padding: 1.1rem 1.25rem; }
 .event { padding: 0.7rem 0; border-top: 1px solid var(--line); }
-.event:first-child { border-top: 0; }
 .event-kind { font-size: 0.85rem; color: var(--quiet); }
 .event-text { display: block; font-weight: 550; line-height: 1.4; }
 .event-detail { color: var(--quiet); font-size: 0.95rem; line-height: 1.45; }
@@ -157,7 +154,7 @@ button { cursor: pointer; }
 .event-read { display: grid; grid-template-columns: 1fr; padding: 0.45rem 0; font-size: 0.95rem; line-height: 1.35; }
 .event-read span { color: var(--quiet); }
 .event[data-kind='thought'] .event-text { font: 480 1.12rem/1.35 var(--display); }
-.event[data-kind='trace'], .event[data-kind='call'], .event[data-kind='flag'], .event[data-kind='done'] { margin-inline: -0.75rem; padding-inline: 0.75rem; border-radius: 6px; border-top-color: transparent; }
+.event[data-kind='trace'], .event[data-kind='call'], .event[data-kind='flag'], .event[data-kind='done'] { padding-inline: 0.75rem; border-radius: 6px; border-top-color: transparent; }
 .event[data-kind='trace'] { background: light-dark(#fbe6c2, #3f3017); }
 .event[data-kind='call'], .event[data-kind='flag'] { background: light-dark(#f3dcdb, #42262d); }
 .event[data-kind='done'] { background: light-dark(#d5ebdf, #1c4038); }
@@ -167,21 +164,8 @@ button { cursor: pointer; }
 .outcome h2 { font-size: 1.7rem; }
 .outcome .button-quiet { border-color: color-mix(in srgb, currentColor 35%, transparent); }
 
-.verdict { display: grid; gap: 0.5rem; justify-items: start; }
-.verdict > strong { font: 680 1.35rem/1.15 var(--display); }
-.verdict dl { width: 100%; }
-.verdict dl div { display: grid; grid-template-columns: 5rem 1fr auto; gap: 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
-.verdict dd[data-verdict] { font-weight: 650; }
-.verdict dd[data-verdict]::first-letter { text-transform: capitalize; }
-.thread { display: grid; gap: 0.6rem; }
-.bubble { max-width: 88%; padding: 0.6rem 0.85rem; border-radius: 12px; line-height: 1.42; overflow-wrap: anywhere; }
-.bubble[data-from='agent'] { justify-self: end; background: light-dark(#cfdccd, #2a4058); border-bottom-right-radius: 3px; }
-.bubble[data-from='person'] { justify-self: start; background: var(--raised); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
-.bubble small { display: block; color: var(--quiet); font-size: 0.85rem; margin-top: 0.15rem; }
-.bubble .dropped { color: var(--call); }
 mark { background: none; color: inherit; border-bottom: 3px solid var(--good); }
 mark[data-verdict='old'], mark[data-verdict='other'] { border-color: var(--wrong); }
-.deliver { display: grid; gap: 0.7rem; background: var(--raised); border-radius: 8px; padding: 0.9rem; }
 .qr { width: 9.5rem; border-radius: 6px; }
 
 /* ---- plain pages ---- */
@@ -234,10 +218,6 @@ summary { cursor: pointer; font-weight: 600; }
 .papers dt { font: 640 1.25rem/1.25 var(--display); margin-bottom: 0.3rem; }
 .limits { display: grid; gap: 0.7rem; max-width: 72ch; list-style: disc; padding-left: 1.2rem; }
 
-.reply { max-width: 34rem; min-height: 100svh; margin-inline: auto; padding: 1rem 1.1rem 2rem; display: grid; gap: 1.1rem; align-content: start; }
-.reply header { display: flex; align-items: center; gap: 0.6rem; font: 660 1.25rem/1.2 var(--display); }
-.reply form { margin: 0; gap: 0.6rem; justify-items: stretch; }
-.reply .bubble { font-size: 1.1rem; }
 .reply-done { background: light-dark(#d5ebdf, #1c4038); padding: 0.9rem 1rem; border-radius: 8px; font: 620 1.2rem/1.3 var(--display); }
 
 @media (max-width: 80rem) {

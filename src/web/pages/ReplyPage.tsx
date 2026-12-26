@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RecipientView } from '../../shared/view.ts';
 import { api, fromHash, Gone, telegramHref } from '../api.ts';
-import { useAction } from '../hooks.ts';
+import { Composer, Conversation } from '../parts/Chat.tsx';
 import { Mark } from '../parts/Icon.tsx';
 
 /** What a recipient sees: one conversation, one box, no account. */
@@ -11,7 +11,6 @@ export function ReplyPage() {
   const [view, setView] = useState<RecipientView | null>(null);
   const [problem, setProblem] = useState<string | null>(hash ? null : 'This link is incomplete. Open it again from the message you were sent.');
   const [gone, setGone] = useState(false);
-  const [text, setText] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -29,51 +28,50 @@ export function ReplyPage() {
     return () => clearInterval(t);
   }, [load, room, gone]);
 
-  const send = useAction(async () => {
-    await api.reply(room, token, text.trim());
-    setText('');
-    await load();
-  });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (text.trim()) send.go();
-  };
-  const last = view?.thread.at(-1);
   const open = view?.phase === 'running' && view.repliesLeft > 0;
+  const last = view?.thread.at(-1);
 
   return (
     <main className="reply">
-      <header>
-        <Mark /> <span>{view?.title ?? 'Still Nine'}</span>
+      <header className="reply-about">
+        <Mark size={44} />
+        <h1>{view?.title ?? 'Still Nine'}</h1>
+        {view && <p>Hello {view.name}. Something about this changed. Say what you now have planned, in your own words, so nobody turns up at the wrong time or place.</p>}
+        <p className="fine">An AI agent reads what you write to check that you have the right plan. The organiser can see it too. It is deleted within a day.</p>
       </header>
-      {problem && !view && <p className="notice">{problem}</p>}
-      <ol className="thread" aria-live="polite">
-        {view?.thread.map((m, i) => (
-          <li key={i} className="bubble" data-from={m.from === 'agent' ? 'person' : 'agent'}>
-            <p>{m.text}</p>
-          </li>
-        ))}
-        {view?.phase === 'draft' && <li className="empty">Nothing yet. The message will appear here when the organiser sends it.</li>}
-      </ol>
-      {view?.current && <p className="reply-done">You have the new plan. Nothing more to do.</p>}
-      {view && !view.current && last?.from === 'person' && open && <p className="quiet">Sent.</p>}
-      {open && (
-        <form onSubmit={submit}>
-          <label htmlFor="answer">Reply in your own words</label>
-          <textarea id="answer" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && submit(e)} />
-          <button className="button" disabled={send.busy || !text.trim()}>
-            {send.busy ? 'Sending' : 'Send reply'}
-          </button>
-          {send.error && <p className="error">{send.error}</p>}
-        </form>
-      )}
-      {open && view.telegramBot && !view.telegram && (
-        <a className="button button-quiet" href={telegramHref(view.telegramBot, room, token)}>
-          Continue in Telegram
-        </a>
-      )}
-      {view?.phase === 'done' && <p className="quiet">This is finished, so replies are closed.</p>}
-      <p className="fine">An AI agent reads what you write to check that you have the right plan. The organiser can see it too. It is deleted within a day.</p>
+      <section className="reply-window" aria-label="Messages">
+        {problem && !view && <p className="notice">{problem}</p>}
+        {view && (
+          <Conversation
+            me="person"
+            name="Still Nine"
+            faces={{ agent: <Mark size={30} />, person: <span className="mini mini-small" data-status={view.current ? 'current' : 'waiting'}>{view.name[0]}</span> }}
+            items={view.thread.map((m, i) => ({ id: String(i), from: m.from, body: m.text, when: new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }))}
+            waiting={!view.current && open && last?.from === 'person' ? 'Sent' : undefined}
+            empty="Nothing yet. The message appears here when the organiser sends it."
+          />
+        )}
+        {view && (
+          <footer className="panel-foot">
+            {view.current && <p className="reply-done">You have the new plan. Nothing more to do.</p>}
+            {open && (
+              <Composer
+                label="Reply in your own words"
+                onSend={async (text) => {
+                  await api.reply(room, token, text);
+                  await load();
+                }}
+              />
+            )}
+            {open && view.telegramBot && !view.telegram && (
+              <a className="button button-quiet" href={telegramHref(view.telegramBot, room, token)}>
+                Continue in Telegram
+              </a>
+            )}
+            {view.phase === 'done' && <p className="quiet">This is finished, so replies are closed.</p>}
+          </footer>
+        )}
+      </section>
     </main>
   );
 }

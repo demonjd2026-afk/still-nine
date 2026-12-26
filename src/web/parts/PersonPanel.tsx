@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { MessageView, PersonView, RoomView } from '../../shared/view.ts';
-import { STATUS } from '../words.ts';
-import { Icon } from './Icon.tsx';
+import { firstName, onTheGlass, STATUS } from '../words.ts';
+import { Conversation, type ChatItem } from './Chat.tsx';
+import { Icon, Mark } from './Icon.tsx';
 
-const TOOL = { announce: 'Announcement', ask: 'Asked an open question', correct: 'Corrected', resend: 'Wrote again', trace: 'Asked for the source', call: '' } as const;
+const TOOL = { announce: 'Announcement', ask: 'Open question', correct: 'Correction', resend: 'Second try', trace: 'Looking for the source', call: '' } as const;
 
 /** Marks the exact words that decided someone's status. */
 function Quoted({ text, quotes }: { text: string; quotes: { quote: string; verdict: string }[] }) {
@@ -21,51 +22,72 @@ function Quoted({ text, quotes }: { text: string; quotes: { quote: string; verdi
   return <>{[...out, text.slice(i)]}</>;
 }
 
-function Bubble({ m, p }: { m: MessageView; p: PersonView }) {
+function toItem(m: MessageView, p: PersonView, when: (at: number) => string): ChatItem {
   const quotes = p.facts.flatMap((f) => (f.quote ? [{ quote: f.quote, verdict: f.verdict }] : []));
   const note = [
-    m.from === 'agent' && m.tool ? TOOL[m.tool] : '',
-    m.ownWords ? "in the agent's own words" : '',
-    m.readBy === 'rules' ? 'read by rules, not the model' : '',
-    m.via === 'telegram' ? 'sent on Telegram' : m.via === 'failed' ? 'Telegram refused it' : '',
-  ].filter(Boolean).join(', ');
-  return (
-    <li className="bubble" data-from={m.from}>
-      <p>{m.from === 'person' ? <Quoted text={m.text} quotes={quotes} /> : m.text}</p>
-      {note && <small>{note}</small>}
-      {m.dropped?.map((d, i) => <small key={i} className="dropped">Threw out a claim: {d}</small>)}
-    </li>
-  );
+    m.ownWords ? "In the agent's own words" : '',
+    m.readBy === 'rules' ? 'Read by rules, not the model' : '',
+    m.via === 'telegram' ? 'Sent on Telegram' : m.via === 'failed' ? 'Telegram refused it' : '',
+  ].filter(Boolean).join('. ');
+  return {
+    id: m.id,
+    from: m.from,
+    body: m.from === 'person' ? <Quoted text={m.text} quotes={quotes} /> : m.text,
+    label: m.from === 'agent' && m.tool ? TOOL[m.tool] : undefined,
+    when: when(m.at),
+    notes: (note || m.dropped?.length) ? (
+      <>
+        {note && <small>{note}</small>}
+        {m.dropped?.map((d, i) => <small key={i} className="dropped">Threw out a claim: {d}</small>)}
+      </>
+    ) : undefined,
+  };
 }
 
-export function PersonPanel({ view, p, link, onClose, onReached }: { view: RoomView; p: PersonView; link: ReactNode; onClose: () => void; onReached: () => void }) {
+const HOLDS = { new: 'Correct', old: 'Old plan', other: 'Never announced', unknown: 'Not proven' } as const;
+
+export function PersonPanel({ view, p, when, asThem, foot, onClose, onStep, onReached }: { view: RoomView; p: PersonView; when: (at: number) => string; asThem: boolean; foot: ReactNode; onClose: () => void; onStep: (by: 1 | -1) => void; onReached: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => close.current?.focus({ preventScroll: true }), [p.id]);
+  useEffect(() => close.current?.focus({ preventScroll: true }), []);
+  const glass = onTheGlass(p).slice(0, 7);
   return (
     <section className="panel" aria-labelledby="person-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div className="panel-head">
+      <header className="panel-head" data-status={p.status}>
+        <span className="mini">{glass}</span>
         <div>
           <h2 id="person-title">{p.name}</h2>
-          <p className="quiet">
+          <p>
             {p.role || 'On the list'}
-            {p.stake === 3 ? ', many people depend on them' : p.stake === 2 ? ', others depend on them' : ''}
+            {p.stake === 3 ? ', many depend on them' : p.stake === 2 ? ', others depend on them' : ''}
           </p>
         </div>
-        <button ref={close} type="button" className="icon-button" onClick={onClose} aria-label="Back to the agent">
-          <Icon name="close" />
-        </button>
-      </div>
+        <div className="panel-tools">
+          <button type="button" className="icon-button" onClick={() => onStep(-1)} aria-label="Previous person">
+            <Icon name="back" />
+          </button>
+          <button type="button" className="icon-button" onClick={() => onStep(1)} aria-label="Next person">
+            <Icon name="next" />
+          </button>
+          <button ref={close} type="button" className="icon-button" onClick={onClose} aria-label="Close this conversation">
+            <Icon name="close" />
+          </button>
+        </div>
+      </header>
+
       <div className="verdict" data-status={p.status}>
         <strong>{p.reached ? 'You called them' : STATUS[p.status].name}</strong>
-        <p>{p.because}</p>
-        <dl>
-          {p.facts.map((f) => (
-            <div key={f.key}>
-              <dt>{f.label}</dt>
-              <dd data-verdict={f.verdict}>{f.value ?? 'not stated'}</dd>
-              <dd className="quiet">{view.facts.find((x) => x.key === f.key)?.newValue} is right</dd>
-            </div>
-          ))}
+        {p.because !== `${STATUS[p.status].name}.` && <p>{p.because}</p>}
+        <dl className="beliefs">
+          {p.facts.map((f) => {
+            const right = view.facts.find((x) => x.key === f.key)?.newValue;
+            return (
+              <div key={f.key} data-verdict={f.verdict}>
+                <dt>{f.label}</dt>
+                <dd>{f.value ?? '?'}</dd>
+                <dd>{f.verdict === 'new' ? HOLDS.new : `${HOLDS[f.verdict]}. Should be ${right}`}</dd>
+              </div>
+            );
+          })}
         </dl>
         {p.heardFrom && <p>They heard it from {p.heardFrom}.</p>}
         {p.status === 'handed' && !p.reached && (
@@ -74,14 +96,21 @@ export function PersonPanel({ view, p, link, onClose, onReached }: { view: RoomV
           </button>
         )}
       </div>
-      {link}
-      <ol className="thread">
-        {p.thread.map((m) => (
-          <Bubble key={m.id} m={m} p={p} />
-        ))}
-        {!p.thread.length && <li className="empty">Nothing has been sent yet.</li>}
-      </ol>
-      {p.simulated && <p className="fine">{p.name} is invented, and so are these replies. How they are read and answered is not.</p>}
+
+      <Conversation
+        key={p.id}
+        items={p.thread.map((m) => toItem(m, p, when))}
+        me={asThem ? 'person' : 'agent'}
+        name={p.name}
+        faces={{ agent: <Mark size={30} />, person: <span className="mini mini-small" data-status={p.status}>{firstName(p.name).replace(/^\w+\.? (?=\w)/, '')[0]}</span> }}
+        waiting={view.phase === 'running' && p.waiting ? (asThem ? 'Your turn to reply' : `Waiting for ${firstName(p.name)} to reply`) : undefined}
+        empty={view.phase === 'draft' ? 'Nothing is sent until you approve the announcement.' : 'Nothing has been sent yet.'}
+      />
+
+      <footer className="panel-foot">
+        {foot}
+        {p.simulated && <p className="fine">{firstName(p.name)} and these replies are invented. How they are read and answered is not.</p>}
+      </footer>
     </section>
   );
 }

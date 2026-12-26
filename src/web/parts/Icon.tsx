@@ -14,10 +14,15 @@ const PATHS = {
   eye: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
   shield: 'M12 3.5 19 6v6c0 4-3 7-7 8.5C8 19 5 16 5 12V6z',
   route: 'M6 6.5a2 2 0 1 0 0-.010M18 18.5a2 2 0 1 0 0-.010M8 6h6a3.5 3.5 0 0 1 0 7h-4a3 3 0 0 0 0 6h6',
+  send: 'M4 12 20 4l-5 16-3.5-6.5zM11.5 13.5 20 4',
+  back: 'm14.5 6-6 6 6 6',
+  next: 'm9.5 6 6 6-6 6',
+  chat: 'M4 5h16v11h-8l-4.5 4v-4H4z',
   people: 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11ZM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.5 14.5c2.2.7 3.5 2.7 3.5 5.5',
 } as const;
+export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} />

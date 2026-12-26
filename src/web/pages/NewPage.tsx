@@ -15,6 +15,8 @@ interface Row {
 
 const EXAMPLE = "Tomorrow's physics practical has moved from 9:00 AM to 8:30 AM, and from Block A to Block C.";
 
+const SAMPLE = { title: 'Physics practical', callBudget: 0, facts: [toFact('Time', '9:00 AM', '8:30 AM', 0), toFact('Place', 'Block A', 'Block C', 1)] };
+
 /** One person per line: name, then an optional role. A star or two raises the stake. */
 export function parsePeople(text: string) {
   return text
@@ -66,8 +68,12 @@ export function NewPage() {
         <p className="lead">Write it the way you would tell people. You check the details before anything is sent.</p>
         <div className="new-body">
         <form onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="message">Your message</label>
+          <section className="card">
+            <header>
+              <h2><label htmlFor="message">Your message</label></h2>
+              <p>The agent pulls out what changed. You check it next.</p>
+            </header>
+            <div className="field">
             <textarea id="message" rows={3} maxLength={600} value={message} placeholder={EXAMPLE} onChange={(e) => setMessage(e.target.value)} />
             <div className="row">
               <button type="button" className="button" disabled={read.busy || message.trim().length < 8} onClick={() => read.go()}>
@@ -80,10 +86,17 @@ export function NewPage() {
               )}
             </div>
             {read.error && <p className="error">{read.error}</p>}
-          </div>
+            </div>
+          </section>
 
           {rows.length > 0 && (
             <>
+              <section className="card">
+              <header>
+                <h2>What changed</h2>
+                <p>Up to three details. Everyone is checked against these.</p>
+              </header>
+              <div className="card-fields">
               <div className="field">
                 <label htmlFor="title">What is it?</label>
                 <input id="title" value={title} maxLength={60} placeholder="Physics practical" onChange={(e) => setTitle(e.target.value)} />
@@ -117,13 +130,24 @@ export function NewPage() {
                   </button>
                 )}
               </fieldset>
-              <div className="field">
-                <label htmlFor="people">Who needs to know?</label>
-                <p className="quiet" id="people-help">
+              </div>
+              </section>
+              <section className="card">
+              <header>
+                <h2><label htmlFor="people">Who needs to know?</label></h2>
+                <p id="people-help">
                   One name per line, up to 40. Add a comma and a role if you like. Put * after anyone others depend on, or ** if everything stops without them.
                 </p>
+              </header>
+              <div className="field">
                 <textarea id="people" rows={7} aria-describedby="people-help" value={people} placeholder={'Ananya Rao, Student\nFarida Khan, Invigilator *\nSuresh Babu, Lab keys **'} onChange={(e) => setPeople(e.target.value)} />
               </div>
+              </section>
+              <section className="card">
+              <header>
+                <h2>Limits</h2>
+                <p>When time runs out, whoever is left goes on your call list.</p>
+              </header>
               <div className="pair">
                 <div className="field">
                   <label htmlFor="minutes">How long can it take?</label>
@@ -139,7 +163,8 @@ export function NewPage() {
                   <input id="calls" type="number" min={0} max={10} value={calls} onChange={(e) => setCalls(Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0))))} />
                 </div>
               </div>
-              <button className="button" disabled={!ready || create.busy}>
+              </section>
+              <button className="button button-big" disabled={!ready || create.busy}>
                 {create.busy ? 'Setting up' : 'See the announcement'}
               </button>
               {create.error && <p className="error">{create.error}</p>}
@@ -148,8 +173,9 @@ export function NewPage() {
           )}
         </form>
         <aside className="preview" aria-label="Preview">
-          <h2>{complete ? 'What people will get' : 'What people will get appears here'}</h2>
-          {complete && <p className="bubble">{announcement({ title: title.trim(), callBudget: calls, facts: rows.map((r, i) => toFact(r.label, r.oldValue, r.newValue, i)) })}</p>}
+          <h2>{complete ? 'What people will get' : 'An example of what people get'}</h2>
+          <p className="bubble">{announcement(complete ? { title: title.trim(), callBudget: calls, facts: rows.map((r, i) => toFact(r.label, r.oldValue, r.newValue, i)) } : SAMPLE)}</p>
+          {!complete && <p>Yours replaces this as you fill in the details.</p>}
           {list.length > 0 && (
             <>
               <p>{plural(list.length, 'person', 'people')}, each with a private link</p>
