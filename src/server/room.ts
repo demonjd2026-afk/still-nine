@@ -11,6 +11,7 @@ import { findStrays } from '../core/strays.ts';
 import { CAST, DEMO_PLAN, scripted } from '../demo/cast.ts';
 import { SiteModel } from './ai.ts';
 import type { Env } from './env.ts';
+import { sendTelegram, telegramOn } from './telegram.ts';
 import { linkToken, randomToken, same } from './tokens.ts';
 
 /** Demo time is squeezed: one night passes in four minutes. */
@@ -41,7 +42,7 @@ interface Meta {
   modelDown: string | null;
 }
 
-type Extra = { because: string; reached: boolean; sent: number };
+type Extra = { because: string; reached: boolean; sent: number; chat: string | null };
 type Person = PersonState & Extra;
 type StoredMessage = MessageView & { person: string; read: number };
 
@@ -146,6 +147,8 @@ export class Room extends DurableObject<Env> {
       thread: thread.map(({ from, text, at }) => ({ from, text, at })),
       current: p.status === 'current',
       repliesLeft: Math.max(0, REPLIES_PER_PERSON - thread.filter((m) => m.from === 'person').length),
+      telegramBot: telegramOn(this.env) ? this.env.TELEGRAM_BOT! : null,
+      telegram: p.chat !== null,
     };
   }
 
@@ -156,8 +159,23 @@ export class Room extends DurableObject<Env> {
     if (this.messages(p.id).filter((m) => m.from === 'person').length >= REPLIES_PER_PERSON) return 'full';
     this.receive(p.id, text);
     this.push();
-    await this.ctx.storage.setAlarm(Date.now() + 50);
+    await this.wake();
     return 'ok';
+  }
+
+  /** Someone pressed Start in Telegram. From now on the agent reaches them there. */
+  async linkTelegram(token: string, chat: string): Promise<boolean> {
+    const p = await this.byToken(token);
+    if (!p) return false;
+    const first = p.chat !== chat;
+    this.savePerson({ ...p, chat });
+    // Only the latest message is worth repeating. Older ones they have already seen on the page.
+    const latest = this.messages(p.id).findLast((m) => m.from === 'agent');
+    if (latest) this.markSent(latest, undefined);
+    if (first) this.log('connect', `${p.name} connected Telegram. The agent can write to them directly.`, p.id);
+    this.push();
+    await this.wake();
+    return true;
   }
 
   // ---- live updates ---------------------------------------------------------------------
@@ -220,6 +238,7 @@ export class Room extends DurableObject<Env> {
 
   private async step(meta: Meta): Promise<void> {
     const now = Date.now();
+    await this.deliverOutside();
     this.deliverUpcoming(now);
     const unread = this.unread();
     if (unread.length) await this.read(unread.slice(0, READ_AT_ONCE), meta);
@@ -251,7 +270,10 @@ export class Room extends DurableObject<Env> {
       this.savePerson(next);
       this.sql.exec('UPDATE message SET read = 1, extra = ? WHERE id = ?', JSON.stringify({ readBy: reading.readBy, dropped: seen.dropped.map((d) => d.because) }), m.id);
       if (next.status !== p.status) this.log('read', readLine(next, wasCurrent), p.id, m.text);
-      if (next.status === 'current' && !wasCurrent) this.passOn(next);
+      if (next.status === 'current' && !wasCurrent) {
+        this.passOn(next);
+        if (next.chat) this.ctx.waitUntil(sendTelegram(this.env, next.chat, 'Thank you. You have the new plan, so there is nothing more to do.').catch(() => {}));
+      }
     });
     const failed = readings.find((r) => r.failed)?.failed ?? null;
     this.saveMeta({ ...this.meta()!, modelDown: failed });
@@ -332,6 +354,41 @@ export class Room extends DurableObject<Env> {
     this.saveMeta({ ...this.meta()!, phase: 'done', finishedAt: Date.now() });
     this.log('done', calls ? `${people.length - calls} of ${people.length} have the new plan. ${calls} need a call from you.` : `All ${people.length} have the new plan.`);
     this.push();
+  }
+
+  /** Runs the clock now, but only in a running room: elsewhere the alarm means deletion. */
+  private async wake(): Promise<void> {
+    if (this.meta()?.phase === 'running') await this.ctx.storage.setAlarm(Date.now() + 50);
+  }
+
+  // ---- Telegram -------------------------------------------------------------------------
+
+  /** Sends whatever has not gone out yet. A message is marked only after Telegram accepts it. */
+  private async deliverOutside(): Promise<void> {
+    if (!telegramOn(this.env)) return;
+    const waiting = this.people().filter((p) => p.chat).flatMap((p) => {
+      const m = this.messages(p.id).findLast((x) => x.from === 'agent');
+      return m && !m.via ? [{ p, m }] : [];
+    });
+    if (!waiting.length) return;
+    await Promise.all(
+      waiting.map(async ({ p, m }) => {
+        const sent = await sendTelegram(this.env, p.chat!, m.text).then(
+          () => true,
+          (e: unknown) => {
+            console.warn(JSON.stringify({ at: 'telegram', error: e instanceof Error ? e.message : 'failed' }));
+            return false;
+          },
+        );
+        this.markSent(m, sent ? 'telegram' : 'failed');
+        if (!sent) this.log('flag', `Telegram refused a message to ${p.name}. Send them their link instead.`, p.id);
+      }),
+    );
+    this.push();
+  }
+
+  private markSent(m: StoredMessage, via: MessageView['via']): void {
+    this.sql.exec('UPDATE message SET extra = ? WHERE id = ?', JSON.stringify({ tool: m.tool, ownWords: m.ownWords, via }), m.id);
   }
 
   // ---- demo people ----------------------------------------------------------------------
@@ -423,7 +480,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private newPerson(id: string, p: { name: string; role: string; stake: 1 | 2 | 3 }, simulated: boolean, plan: Plan): Person {
-    return { ...freshPerson({ id, name: p.name, role: p.role, stake: p.stake, simulated }, plan.facts), because: 'No reply yet.', reached: false, sent: 0 };
+    return { ...freshPerson({ id, name: p.name, role: p.role, stake: p.stake, simulated }, plan.facts), because: 'No reply yet.', reached: false, sent: 0, chat: null };
   }
 
   private owned(key: string): Meta | null {
@@ -467,12 +524,13 @@ export class Room extends DurableObject<Env> {
       people: people.map((p) => ({
         id: p.id, name: p.name, role: p.role, stake: p.stake, simulated: p.simulated, status: p.status,
         facts: meta.plan.facts.map((f) => ({ key: f.key, label: f.label, verdict: p.facts[f.key]!.verdict, value: shown(f, p.facts[f.key]!), quote: p.facts[f.key]!.quote })),
-        tries: p.tries, waiting: p.awaitingSince !== null, heardFrom: p.heardFrom, flagged: p.flagged, because: p.because, reached: p.reached,
+        tries: p.tries, waiting: p.awaitingSince !== null, heardFrom: p.heardFrom, flagged: p.flagged, because: p.because, reached: p.reached, telegram: p.chat !== null,
         thread: (threads.get(p.id) ?? []).map(({ person: _p, read: _r, ...m }) => m),
       })),
       strays: findStrays(people, meta.plan.facts),
       events: this.sql.exec('SELECT * FROM event ORDER BY id DESC LIMIT 120').toArray().reverse() as unknown as RoomView['events'],
       thinking: this.thinking, modelCalls: meta.modelCalls, modelDown: meta.modelDown,
+      telegramBot: telegramOn(this.env) ? this.env.TELEGRAM_BOT! : null,
     };
   }
 }

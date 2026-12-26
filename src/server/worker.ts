@@ -6,7 +6,8 @@ import { CASES, EVAL_FACTS } from '../../eval/cases.ts';
 import { SiteModel } from './ai.ts';
 import { meterOf, type Env } from './env.ts';
 import type { Metered } from './meter.ts';
-import { randomToken, sha256 } from './tokens.ts';
+import { connectWebhook, incoming, sendTelegram, START, telegramOn, webhookSecret } from './telegram.ts';
+import { randomToken, same, sha256 } from './tokens.ts';
 
 export { Room } from './room.ts';
 export { Meter } from './meter.ts';
@@ -51,6 +52,46 @@ async function overLimit(request: Request, env: Env, kind: Metered): Promise<Res
   return (await meterOf(env).allow(who, kind)) ? null : problem('Too many requests from here. Try again in an hour.', 429);
 }
 
+/** Points the bot at this site the first time a room is made here. */
+async function connectBot(env: Env, origin: string): Promise<void> {
+  if (!telegramOn(env)) return;
+  const mark = `webhook:${await webhookSecret(env)}:${origin}`;
+  const meter = meterOf(env);
+  if (await meter.isDone(mark)) return;
+  await connectWebhook(env, origin);
+  await meter.markDone(mark);
+}
+
+const HELLO = "Hello. I'm Still Nine, an AI agent. I'll check that you have the latest plan. The organiser can see what you write here, and it is deleted within a day.";
+const NO_ROOM = 'I only work from a private link. Ask the person who invited you to send it again.';
+
+/** A message from Telegram. Always answers 200, because anything else makes Telegram send it again. */
+async function fromTelegram(request: Request, env: Env): Promise<Response> {
+  if (!telegramOn(env) || !same(request.headers.get('X-Telegram-Bot-Api-Secret-Token') ?? '', await webhookSecret(env))) return problem('Not found.', 404);
+  const m = incoming(await request.json().catch(() => null));
+  if (!m) return json({ ok: true });
+  const meter = meterOf(env);
+  if (!(await meter.allow(await sha256(`telegram:${m.chat}`), 'reply'))) return json({ ok: true });
+  const say = (text: string) => sendTelegram(env, m.chat, text).catch(() => {});
+  const room = (id: string) => env.ROOM.get(env.ROOM.idFromName(id));
+
+  const start = START.exec(m.text.trim());
+  if (start) {
+    const [, id, token] = start as unknown as [string, string, string];
+    if (!(await room(id).recipient(token))) await say(NO_ROOM);
+    else {
+      await say(HELLO);
+      await meter.linkChat(m.chat, id, token);
+      await room(id).linkTelegram(token, m.chat);
+    }
+    return json({ ok: true });
+  }
+  const linked = await meter.chat(m.chat);
+  if (!linked) await say(NO_ROOM);
+  else if ((await room(linked.room).reply(linked.token, m.text.slice(0, MAX_REPLY))) !== 'ok') await say('This one is finished, so replies are closed.');
+  return json({ ok: true });
+}
+
 async function api(request: Request, env: Env, path: string[]): Promise<Response> {
   const [area, id, action] = path;
   const post = request.method === 'POST';
@@ -58,6 +99,8 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin) return problem('Wrong origin.', 403);
   const room = (roomId: string) => env.ROOM.get(env.ROOM.idFromName(roomId));
+
+  if (area === 'telegram' && post) return fromTelegram(request, env);
 
   if (area === 'draft' && post) {
     const input = await body(request, z.object({ message: z.string().trim().min(8).max(600) }));
@@ -73,6 +116,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
     if (input instanceof Response) return input;
     const limited = await overLimit(request, env, 'room');
     if (limited) return limited;
+    await connectBot(env, new URL(request.url).origin).catch((e: unknown) => console.error(JSON.stringify({ at: 'webhook', error: String(e) })));
     const roomId = randomToken(12);
     if ('demo' in input) return json({ id: roomId, ...(await room(roomId).create(roomId, null)) }, 201);
     const facts = input.facts.map((f, i) => toFact(f.label, f.oldValue, f.newValue, i));

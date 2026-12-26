@@ -15,6 +15,8 @@ export interface PersonView {
   flagged: boolean;
   because: string;
   reached: boolean;
+  /** True once they have connected Telegram, so the agent can reach them by itself. */
+  telegram: boolean;
   thread: MessageView[];
 }
 
@@ -28,9 +30,11 @@ export interface MessageView {
   /** Which reader handled a reply, and which of its claims were thrown out. */
   readBy?: 'model' | 'rules';
   dropped?: string[];
+  /** How an agent message travelled. */
+  via?: 'telegram' | 'failed';
 }
 
-export type EventKind = 'start' | 'read' | 'thought' | 'act' | 'refused' | 'trace' | 'flag' | 'fallback' | 'call' | 'done';
+export type EventKind = 'connect' | 'start' | 'read' | 'thought' | 'act' | 'refused' | 'trace' | 'flag' | 'fallback' | 'call' | 'done';
 
 export interface EventView {
   id: number;
@@ -60,6 +64,7 @@ export interface RoomView {
   thinking: boolean;
   modelCalls: number;
   modelDown: string | null;
+  telegramBot: string | null;
 }
 
 export interface RecipientView {
@@ -69,4 +74,6 @@ export interface RecipientView {
   thread: { from: 'agent' | 'person'; text: string; at: number }[];
   current: boolean;
   repliesLeft: number;
+  telegramBot: string | null;
+  telegram: boolean;
 }
