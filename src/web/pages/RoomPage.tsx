@@ -7,9 +7,10 @@ import { Composer } from '../parts/Chat.tsx';
 import { Facade } from '../parts/Facade.tsx';
 import { Header } from '../parts/Frame.tsx';
 import { PersonPanel } from '../parts/PersonPanel.tsx';
+import { Story } from '../parts/Story.tsx';
 import { SideTabs } from '../parts/SideTabs.tsx';
 import { CopyButton, Qr, whatsApp } from '../parts/Share.tsx';
-import { useDemo } from '../demo.ts';
+import { guestOf, useDemo } from '../demo.ts';
 import { demoClock } from '../sky.ts';
 import { ORDER, plural, STATUS } from '../words.ts';
 
@@ -51,7 +52,7 @@ function Outcome({ view }: { view: RoomView }) {
       {calls.length > 0 && <p>Call {calls.map((p) => p.name).join(', ')}. Messages did not reach {calls.length === 1 ? 'that person' : 'them'}.</p>}
       {view.mode === 'demo' && (
         <div className="row">
-          <button type="button" className="button" onClick={() => again.go()} disabled={again.busy}>
+          <button type="button" className="button" onClick={() => again.go('watch')} disabled={again.busy}>
             Run it again
           </button>
           <a className="button button-quiet" href="/new">
@@ -136,8 +137,9 @@ export function RoomPage() {
   const key = hash?.[1];
   const room = useMemo<RoomRef | null>(() => (id && key ? { id, key } : null), [id, key]);
   const { view, link } = useRoom(room);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [tokens, setTokens] = useState<Record<string, string>>({});
+  const guest = guestOf(id);
+  const [picked, setPicked] = useState<string | null>(guest?.person ?? null);
+  const [tokens, setTokens] = useState<Record<string, string>>(guest ? { [guest.person]: guest.token } : {});
   const now = useNow(view?.serverNow, view?.phase === 'running');
   const real = view?.people.filter((p) => !p.simulated).length ?? 0;
 
@@ -158,7 +160,7 @@ export function RoomPage() {
         <main className="message">
           <h1>This room is closed.</h1>
           <p>Rooms are deleted after a day, and they open only with the full link you were given.</p>
-          <a className="button" href="/">
+          <a className="button" href="/demo">
             Start a new one
           </a>
         </main>
@@ -204,6 +206,7 @@ export function RoomPage() {
               </div>
             </div>
             <Facade view={view} progress={progress} picked={picked} onPick={(p) => setPicked((x) => (x === p ? null : p))} />
+            <Story view={view} />
             <div className="stage-foot">
               <Tally people={view.people} />
               {view.mode === 'demo' && view.phase !== 'done' && !joined && (

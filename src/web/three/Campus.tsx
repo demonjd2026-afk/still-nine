@@ -3,6 +3,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { LETTERS } from './letters.ts';
 
 const COLS = 11;
@@ -45,6 +49,7 @@ function Windows({ share }: { share: RefObject<number> }) {
     ring.holes.push(arch(0.02) as unknown as THREE.Path);
     return [new THREE.ShapeGeometry(arch(0), 12), new THREE.ExtrudeGeometry(ring, { depth: 0.16, bevelEnabled: false, curveSegments: 12 }), new THREE.BoxGeometry(0.05, H - 0.05, 0.06)];
   }, []);
+  const room = useMemo(glassTexture, []);
   const lit = useMemo(() => spots.map(() => 0), []);
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
@@ -68,7 +73,7 @@ function Windows({ share }: { share: RefObject<number> }) {
   return (
     <>
       <instancedMesh ref={glass} args={[pane, undefined, spots.length]}>
-        <meshBasicMaterial toneMapped={false} />
+        <meshBasicMaterial map={room} toneMapped={false} />
       </instancedMesh>
       <instancedMesh ref={frames} args={[frame, undefined, spots.length]}>
         <meshStandardMaterial color="#7c2f35" roughness={0.55} />
@@ -94,10 +99,10 @@ function Sign() {
   return (
     <group position={[0, WALL_H + 0.75, -0.6]}>
       <mesh geometry={time} position={[-3, 0, 0]}>
-        <meshStandardMaterial color="#fff6dc" emissive="#ffe9ae" emissiveIntensity={1.15} toneMapped={false} />
+        <meshStandardMaterial color="#6b5a34" emissive="#ffe3a0" emissiveIntensity={0.92} roughness={0.7} />
       </mesh>
       <mesh geometry={place} position={[3.9, 0, 0]}>
-        <meshStandardMaterial color="#e9fff6" emissive="#a6ecd6" emissiveIntensity={1.05} toneMapped={false} />
+        <meshStandardMaterial color="#2f5a50" emissive="#a9f0da" emissiveIntensity={0.88} roughness={0.7} />
       </mesh>
       {[-5.6, -3, -0.4, 1.6, 3.9, 6.2].map((x) => (
         <mesh key={x} position={[x, -0.4, -0.1]}>
@@ -109,31 +114,95 @@ function Sign() {
         <boxGeometry args={[13.4, 0.1, 0.1]} />
         <meshStandardMaterial color="#33434f" />
       </mesh>
-      <pointLight position={[-3, 1.4, 3]} color="#ffdf9a" intensity={40} distance={14} />
-      <pointLight position={[4, 1, 3]} color="#a6ecd6" intensity={26} distance={12} />
+      <pointLight position={[-3, 1.4, 3]} color="#ffdf9a" intensity={16} distance={14} />
+      <pointLight position={[4, 1, 3]} color="#a6ecd6" intensity={12} distance={12} />
     </group>
   );
 }
 
-/** People crossing the wet yard towards the door. */
-function Walkers() {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const crowd = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ side: i % 2 ? 1 : -1, at: (i * 0.37) % 1, z: 2.4 + ((i * 1.7) % 4), pace: 0.022 + (i % 5) * 0.004 })), []);
-  const m = useMemo(() => new THREE.Matrix4(), []);
-  useFrame((_, dt) => {
-    crowd.forEach((p, i) => {
-      p.at = (p.at + dt * p.pace) % 1;
-      const x = p.side * (12 - p.at * 11.6);
-      ref.current!.setMatrixAt(i, m.makeTranslation(x, 0.34 + Math.abs(Math.sin(p.at * 90)) * 0.03, p.z * (1 - p.at * 0.75)));
-    });
-    ref.current!.instanceMatrix.needsUpdate = true;
-  });
+/** Night sky with a warm edge, painted once. It is part of the scene so that light can glow against it. */
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 1024;
+  const g = c.getContext('2d')!;
+  const fill = g.createLinearGradient(0, 0, 0, 1024);
+  for (const [at, color] of [[0, '#050b1c'], [0.3, '#101f45'], [0.52, '#39407a'], [0.66, '#8a5f8b'], [0.745, '#e0927a'], [0.75, '#131d36']] as const) fill.addColorStop(at, color);
+  g.fillStyle = fill;
+  g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 150; i++) {
+    const y = ((i * 97) % 430) + ((i * 31) % 17);
+    g.fillStyle = `rgb(225 235 255 / ${(0.75 - y / 620) * (0.35 + ((i * 7) % 10) / 15)})`;
+    g.beginPath();
+    g.arc((i * 211) % 1024, y, 0.5 + ((i * 13) % 5) * 0.16, 0, 7);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Light falling into a room: brightest near the lamp, with a curtain at each side. */
+function glassTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 144;
+  const g = c.getContext('2d')!;
+  const lamp = g.createRadialGradient(64, 44, 6, 64, 60, 108);
+  lamp.addColorStop(0, '#ffffff');
+  lamp.addColorStop(0.55, '#d6d6d6');
+  lamp.addColorStop(1, '#7d7d7d');
+  g.fillStyle = lamp;
+  g.fillRect(0, 0, 128, 144);
+  g.fillStyle = 'rgb(0 0 0 / 0.16)';
+  for (const x of [0, 9, 110, 119]) g.fillRect(x, 0, x % 9 ? 9 : 6, 144);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  // The arch's own coordinates run from its centre, so shift and scale them onto the picture.
+  t.repeat.set(1 / W, 1 / H);
+  t.offset.set(0.5, 0.5);
+  return t;
+}
+
+/** Other blocks behind, mostly asleep. */
+function Town() {
+  const blocks = useMemo(() => [[-27, 9, 7], [-19, 6, 6], [-12, 11, 5], [13, 8, 7], [20, 12, 5], [27, 7, 8], [35, 10, 7], [-36, 8, 9]].map(([x, h, w]) => ({ x: x!, h: h!, w: w! })), []);
+  const lights = useMemo(() => blocks.flatMap((b, i) => Array.from({ length: 7 }, (_, k) => ({ x: b.x - b.w / 2 + 0.8 + ((i * 3 + k * 5) % Math.max(1, Math.floor(b.w - 1))), y: 1 + ((k * 7 + i * 5) % Math.floor(b.h - 1)) }))), [blocks]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, crowd.length]}>
-      <capsuleGeometry args={[0.13, 0.42, 4, 10]} />
-      <meshStandardMaterial color="#1c2b40" roughness={0.8} />
-    </instancedMesh>
+    <group position={[0, 0, -15]}>
+      {blocks.map((b) => (
+        <mesh key={b.x} position={[b.x, b.h / 2, 0]}>
+          <boxGeometry args={[b.w, b.h, 5]} />
+          <meshBasicMaterial color="#141f3d" />
+        </mesh>
+      ))}
+      {lights.map((l, i) => (
+        <mesh key={i} position={[l.x, l.y, 2.55]}>
+          <planeGeometry args={[0.3, 0.42]} />
+          <meshBasicMaterial color={i % 3 ? '#7f6a55' : '#c79a5a'} />
+        </mesh>
+      ))}
+    </group>
   );
+}
+
+/** Lets the sign and the windows spill light. Runs in place of the normal draw. */
+function Glow() {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useMemo(() => {
+    const c = new EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    c.addPass(new RenderPass(scene, camera));
+    c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.6, 0.82));
+    c.addPass(new OutputPass());
+    return c;
+  }, [gl, scene, camera]);
+  useEffect(() => {
+    composer.setPixelRatio(gl.getPixelRatio());
+    composer.setSize(size.width, size.height);
+  }, [composer, gl, size]);
+  useEffect(() => () => composer.dispose(), [composer]);
+  useFrame((_, dt) => composer.render(dt), 1);
+  return null;
 }
 
 function Rig({ share, calm }: { share: RefObject<number>; calm: boolean }) {
@@ -157,33 +226,36 @@ function Rig({ share, calm }: { share: RefObject<number>; calm: boolean }) {
     camera.position.y = THREE.MathUtils.damp(camera.position.y, 4.2 - (calm ? 0 : pointer.current.y * 0.8), 2.2, dt);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, far - share.current * 1.2, 1.6, dt);
     camera.lookAt(aside, wide ? 4.3 : 5.2, 0);
-    sun.current!.intensity = THREE.MathUtils.damp(sun.current!.intensity, 0.7 + share.current * 2.4, 2, dt);
+    sun.current!.intensity = THREE.MathUtils.damp(sun.current!.intensity, 0.55 + share.current * 1.1, 2, dt);
   });
   return <directionalLight ref={sun} position={[9, 12, 14]} intensity={0.7} color="#ffe6c4" />;
 }
 
 export default function Campus({ share, active, calm }: { share: RefObject<number>; active: boolean; calm: boolean }) {
+  const sky = useMemo(skyTexture, []);
   return (
-    <Canvas className="campus" dpr={[1, 1.75]} camera={{ fov: 34, position: [0, 4.2, 26] }} frameloop={active ? 'always' : 'never'} gl={{ alpha: true, antialias: true }} aria-hidden="true">
-      <hemisphereLight args={['#9fc0e6', '#40503c', 0.9]} />
+    <Canvas className="campus" dpr={[1, 1.75]} flat camera={{ fov: 34, position: [0, 4.2, 26] }} frameloop={active ? 'always' : 'never'} gl={{ antialias: false, powerPreference: 'high-performance' }} aria-hidden="true">
+      <primitive object={sky} attach="background" />
+      <Glow />
+      <hemisphereLight args={['#8fb0e0', '#2a3048', 1.1]} />
       <Rig share={share} calm={calm} />
       <mesh position={[0, WALL_H / 2, -1.6]}>
         <boxGeometry args={[WALL_W, WALL_H, 3.2]} />
-        <meshStandardMaterial color="#a9bfa2" roughness={0.92} />
+        <meshStandardMaterial color="#7f95a3" roughness={0.92} />
       </mesh>
       {Array.from({ length: ROWS + 1 }, (_, i) => (
         <mesh key={i} position={[0, i * GAP_Y + 0.28, 0.12]}>
           <boxGeometry args={[WALL_W + 0.3, 0.13, 0.5]} />
-          <meshStandardMaterial color="#8ba085" roughness={0.9} />
+          <meshStandardMaterial color="#6b8090" roughness={0.9} />
         </mesh>
       ))}
       <mesh position={[0, WALL_H + 0.15, -1.4]}>
         <boxGeometry args={[WALL_W + 0.7, 0.4, 3.9]} />
-        <meshStandardMaterial color="#8ba085" roughness={0.9} />
+        <meshStandardMaterial color="#6b8090" roughness={0.9} />
       </mesh>
       <Windows share={share} />
       <Sign />
-      <Walkers />
+      <Town />
       {[-13.2, -11.6, 11.8, 13.6].map((x, i) => (
         <group key={x} position={[x, 0, 1.5 + (i % 2)]}>
           <mesh position={[0, 1.1, 0]}>
@@ -200,7 +272,7 @@ export default function Campus({ share, active, calm }: { share: RefObject<numbe
       ))}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 8]}>
         <planeGeometry args={[80, 34]} />
-        <MeshReflectorMaterial resolution={512} mixBlur={1.2} mixStrength={2.2} blur={[260, 60]} roughness={0.85} depthScale={0.6} minDepthThreshold={0.3} maxDepthThreshold={1.3} color="#24384a" metalness={0.35} mirror={0.55} />
+        <MeshReflectorMaterial resolution={512} mixBlur={1.2} mixStrength={2.2} blur={[260, 60]} roughness={0.85} depthScale={0.6} minDepthThreshold={0.3} maxDepthThreshold={1.3} color="#1a2a44" metalness={0.4} mirror={0.65} />
       </mesh>
     </Canvas>
   );

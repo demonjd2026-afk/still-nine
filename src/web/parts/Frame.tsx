@@ -1,7 +1,6 @@
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useTheme } from '../hooks.ts';
-import { useDemo } from '../demo.ts';
 import { go, Link, useRoute } from '../router.tsx';
 import { Icon, Mark } from './Icon.tsx';
 
@@ -9,18 +8,17 @@ export const REPO = 'https://github.com/demonjd2026-afk/still-nine';
 
 const TABS = [
   { href: '/', name: 'Home', icon: 'home' },
-  { href: '/room', name: 'Live demo', icon: 'building' },
+  { href: '/demo', name: 'Live demo', icon: 'building' },
   { href: '/new', name: 'Your change', icon: 'pen' },
   { href: '/how', name: 'How it works', icon: 'layers' },
 ] as const;
 
 function Tabs({ where }: { where: 'top' | 'bottom' }) {
   const path = useRoute().split('#')[0]!;
-  const demo = useDemo();
   return (
     <nav className={`tabs tabs-${where}`} aria-label="Main">
       {TABS.map((t) => {
-        const here = path === t.href || (path === '/run' && t.href === '/new');
+        const here = path === t.href || (path === '/run' && t.href === '/new') || (path === '/room' && t.href === '/demo');
         return (
           <a
             key={t.href}
@@ -29,14 +27,13 @@ function Tabs({ where }: { where: 'top' | 'bottom' }) {
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey) return;
               e.preventDefault();
-              if (path === t.href && t.href !== '/room') return;
-              if (t.href === '/room') demo.go();
-              else go(t.href);
+              if (path !== t.href) go(t.href);
             }}
           >
             {here && <motion.span layoutId={`tab-${where}`} className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
             <Icon name={t.icon} size={where === 'top' ? 18 : 22} />
             <span>{t.name}</span>
+            {t.href === '/demo' && <i className="live-dot" aria-hidden="true" />}
           </a>
         );
       })}
@@ -44,7 +41,7 @@ function Tabs({ where }: { where: 'top' | 'bottom' }) {
   );
 }
 
-export function Header() {
+export function Header({ over = false }: { over?: boolean }) {
   const [theme, flip] = useTheme();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -55,7 +52,7 @@ export function Header() {
   }, []);
   return (
     <>
-      <header className="header" data-scrolled={scrolled || undefined}>
+      <header className="header" data-over={over || undefined} data-scrolled={scrolled || undefined}>
         <Link className="brand" href="/">
           <Mark />
           <span>
@@ -83,7 +80,6 @@ export function Header() {
 const NAMES = 'Asha Bela Chirag Divya Esha Farhan Gita Hari Isha Jai Kiran Leela Mohan Nita Om Pia Ravi Sana Tariq Uma Varun Yusuf Zara Amit Bina'.split(' ');
 
 export function Footer() {
-  const demo = useDemo();
   return (
     <footer className="footer">
       <div className="footer-street" aria-hidden="true">
@@ -98,9 +94,7 @@ export function Footer() {
         <div className="footer-cols">
           <div>
             <h2>Try it</h2>
-            <button type="button" className="link" onClick={() => demo.go()}>
-              Watch it work on 30 people
-            </button>
+            <Link href="/demo">Watch it work on 30 people</Link>
             <Link href="/new">Use it for your own change</Link>
           </div>
           <div>

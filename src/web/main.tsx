@@ -6,6 +6,7 @@ import './styles/landing.css';
 import './styles/side.css';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { DemoPage } from './pages/DemoPage.tsx';
 import { HowPage } from './pages/HowPage.tsx';
 import { Landing } from './pages/Landing.tsx';
 import { NewPage } from './pages/NewPage.tsx';
@@ -16,6 +17,7 @@ import { useRoute } from './router.tsx';
 
 const PAGES: Record<string, { page: () => React.ReactNode; title: string }> = {
   '/': { page: Landing, title: 'Still Nine: who still believes the old plan?' },
+  '/demo': { page: DemoPage, title: 'Live demo | Still Nine' },
   '/room': { page: RoomPage, title: 'The building | Still Nine' },
   '/run': { page: RoomPage, title: 'Your change | Still Nine' },
   '/new': { page: NewPage, title: 'What changed? | Still Nine' },

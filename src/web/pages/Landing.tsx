@@ -3,7 +3,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { Claim } from '../../core/types.ts';
 import { interpret } from '../../core/interpret.ts';
 import { DEMO_PLAN } from '../../demo/cast.ts';
-import { useDemo } from '../demo.ts';
 import { reducedMotion } from '../hooks.ts';
 import { Link } from '../router.tsx';
 import { Footer, Header } from '../parts/Frame.tsx';
@@ -131,7 +130,6 @@ function canDraw3d(): boolean {
 }
 
 function Hero() {
-  const demo = useDemo();
   const progress = useRef(0);
   const box = useRef<HTMLElement>(null);
   const [active, setActive] = useState(true);
@@ -157,14 +155,13 @@ function Hero() {
         <h1>Everyone said ok. Someone is still coming at nine.</h1>
         <p>When a plan changes, this AI agent finds the people who still believe the old one, and keeps working until each of them has it right.</p>
         <div className="row">
-          <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
-            <Icon name="building" /> {demo.busy ? 'Opening the building' : 'Watch it work on 30 people'}
-          </button>
+          <Link className="button button-big" href="/demo">
+            <Icon name="building" /> Watch it work on 30 people
+          </Link>
           <Link className="button button-big button-glass" href="/new">
             Use it for your own change
           </Link>
         </div>
-        {demo.error && <p className="error">{demo.error}</p>}
       </div>
       <HeroReel onStep={onStep} />
     </section>
@@ -172,10 +169,9 @@ function Hero() {
 }
 
 export function Landing() {
-  const demo = useDemo();
   return (
     <>
-      <Header />
+      <Header over />
       <main>
         <Hero />
         <div className="panes">
@@ -193,13 +189,18 @@ export function Landing() {
             <h2>It keeps going until everyone is right</h2>
             <Loop />
           </section>
-          {STOPS.map(([icon, name, text]) => (
-            <section className="pane pane-3 pane-stop" key={name}>
-              <Icon name={icon} size={30} />
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </section>
-          ))}
+          <section className="pane pane-12 pane-band">
+            <h2>You stay in charge</h2>
+            <ul className="band">
+              {STOPS.map(([icon, name, text]) => (
+                <li key={name}>
+                  <Icon name={icon} size={26} />
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
           <section className="pane pane-6 pane-tint pane-cta">
             <h2>Use it on a real change</h2>
             <p>Exams, interviews, shifts, class moves. Paste the message, add up to 40 names, and send each person a private link. They need no account.</p>
@@ -210,9 +211,9 @@ export function Landing() {
           <section className="pane pane-6 pane-dusk pane-cta">
             <h2>Try to fool it</h2>
             <p>Join the demo as the thirty-first person and write anything you like. It has thirty invented people and one real agent.</p>
-            <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
-              <Icon name="building" /> {demo.busy ? 'Opening the building' : 'Start the demo'}
-            </button>
+            <Link className="button button-big" href="/demo">
+              <Icon name="building" /> Start the demo
+            </Link>
           </section>
         </div>
       </main>

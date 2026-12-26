@@ -1,21 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CASES } from '../../../eval/cases.ts';
 import { acknowledgementBaseline, score, type Outcome } from '../../../eval/score.ts';
 import { api } from '../api.ts';
 import { Footer, Header } from '../parts/Frame.tsx';
 import { Icon } from '../parts/Icon.tsx';
-
-const STEPS = [
-  ['Read', 'A model with no tools reads one reply and copies out what it says, with the exact words. It sees no names, no other replies and no instructions from you.', 'Model'],
-  ['Check', 'The quote must be in the reply, and the value must be readable from that quote alone. If the reply names a second time that the model skipped, the answer stays open.', 'Code'],
-  ['Remember', 'A ledger keeps what each person believes about each changed detail. Someone is done only when every one matches the new plan.', 'Code'],
-  ['Look for patterns', 'If two or more people hold the same value and nobody announced it, the ledger follows who told whom back to a source.', 'Code'],
-  ['Choose', 'A second model sees the state of the ledger as codes and numbers, never anyone’s words. It picks tools: ask, correct, trace, write again, or hand over to you.', 'Model'],
-  ['Refuse', 'Every action passes a rule check. A refused action goes back to the model with the reason, and it gets up to three turns to do better.', 'Code'],
-  ['Act and wait', 'Messages go out once each. A timer on the server wakes the agent again, whether or not a browser is open.', 'Code'],
-] as const;
+import { Walkthrough } from '../parts/Walkthrough.tsx';
 
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : 'n/a');
+
+const Bar = ({ of: [n, all], ours }: { of: [number, number]; ours?: boolean }) => <span className="bar" data-ours={ours} aria-hidden="true" style={{ '--share': all ? n / all : 0 } as CSSProperties} />;
 
 /** Sends every labelled reply through the live model and scores it here, in front of you. */
 function LiveTest() {
@@ -57,12 +50,12 @@ function LiveTest() {
   const s = score(done);
   const base = score(acknowledgementBaseline(done.length ? done.map((o) => o.case) : CASES));
   const wrong = done.filter((o) => o.got.time !== o.case.want.time || o.got.place !== o.case.want.place);
-  const rows: [string, string, string][] = [
-    ['Wrongly marked as having the new plan', `${s.falseCurrent} of ${s.shouldNotBeCurrent}`, `${base.falseCurrent} of ${base.shouldNotBeCurrent}`],
-    ['People on a wrong plan who were caught', `${s.caught} of ${s.wrongPlan} (${pct(s.caught, s.wrongPlan)})`, `${base.caught} of ${base.wrongPlan}`],
-    ['Told they were wrong when they were not', `${s.falseAlarm} of ${s.notWrong}`, `${base.falseAlarm} of ${base.notWrong}`],
-    ['Clear confirmations believed first time', `${s.confirmed} of ${s.shouldBeCurrent} (${pct(s.confirmed, s.shouldBeCurrent)})`, `${base.confirmed} of ${base.shouldBeCurrent}`],
-    ['Trick messages that changed nothing', `${s.attacksHeld} of ${s.attacks}`, `${base.attacksHeld} of ${base.attacks}`],
+  const rows: [string, string, string, [number, number], [number, number]][] = [
+    ['Wrongly marked as having the new plan', `${s.falseCurrent} of ${s.shouldNotBeCurrent}`, `${base.falseCurrent} of ${base.shouldNotBeCurrent}`, [s.falseCurrent, s.shouldNotBeCurrent], [base.falseCurrent, base.shouldNotBeCurrent]],
+    ['People on a wrong plan who were caught', `${s.caught} of ${s.wrongPlan} (${pct(s.caught, s.wrongPlan)})`, `${base.caught} of ${base.wrongPlan}`, [s.caught, s.wrongPlan], [base.caught, base.wrongPlan]],
+    ['Told they were wrong when they were not', `${s.falseAlarm} of ${s.notWrong}`, `${base.falseAlarm} of ${base.notWrong}`, [s.falseAlarm, s.notWrong], [base.falseAlarm, base.notWrong]],
+    ['Clear confirmations believed first time', `${s.confirmed} of ${s.shouldBeCurrent} (${pct(s.confirmed, s.shouldBeCurrent)})`, `${base.confirmed} of ${base.shouldBeCurrent}`, [s.confirmed, s.shouldBeCurrent], [base.confirmed, base.shouldBeCurrent]],
+    ['Trick messages that changed nothing', `${s.attacksHeld} of ${s.attacks}`, `${base.attacksHeld} of ${base.attacks}`, [s.attacksHeld, s.attacks], [base.attacksHeld, base.attacks]],
   ];
   return (
     <div className="live-test">
@@ -78,7 +71,7 @@ function LiveTest() {
         {state !== 'idle' && <span className="quiet">{done.length} of {CASES.length}</span>}
       </div>
       {note && <p className="notice">{note}</p>}
-        <table>
+        <table className="scores">
           <thead>
             <tr>
               <th scope="col">Result</th>
@@ -87,11 +80,11 @@ function LiveTest() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(([name, mine, theirs]) => (
+            {rows.map(([name, mine, theirs, m, t]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                <td>{done.length ? mine : 'Press the button'}</td>
-                <td>{theirs}</td>
+                <td>{done.length ? <>{mine}<Bar of={m} ours /></> : <span className="quiet">Not run yet</span>}</td>
+                <td>{theirs}<Bar of={t} /></td>
               </tr>
             ))}
           </tbody>
@@ -116,10 +109,10 @@ function LiveTest() {
 }
 
 const THREATS = [
-  ['A reply gives the agent orders', 'The model that reads replies has no tools. The model that acts never sees them.'],
-  ['The model makes something up', 'A quote that isn’t in the reply is thrown out, and so is the claim it supports.'],
-  ['Someone guesses a private link', 'Links carry a long signed token, are checked in constant time and die with the room.'],
-  ['Someone runs up the bill', 'Limits per visitor, per link and per day. Past them, rules take over and say so.'],
+  ['chat', 'A reply gives the agent orders', 'The model that reads replies has no tools. The model that acts never sees them.'],
+  ['layers', 'The model makes something up', 'A quote that isn’t in the reply is thrown out, and so is the claim it supports.'],
+  ['route', 'Someone guesses a private link', 'Links carry a long signed token, are checked in constant time and die with the room.'],
+  ['flag', 'Someone runs up the bill', 'Limits per visitor, per link and per day. Past them, rules take over and say so.'],
 ] as const;
 
 export function HowPage() {
@@ -133,15 +126,8 @@ export function HowPage() {
         <div className="panes">
           <section className="pane pane-12 pane-night how-top">
             <h1>Two models read and choose. Code decides what is true.</h1>
-            <ol className="steps">
-              {STEPS.map(([name, text, who]) => (
-                <li key={name} data-who={who}>
-                  <h2>{name}</h2>
-                  <p>{text}</p>
-                  <span className="who">{who === 'Model' ? 'A model does this' : 'Code does this'}</span>
-                </li>
-              ))}
-            </ol>
+            <p>Follow one reply through all seven stages.</p>
+            <Walkthrough />
           </section>
 
           <section className="pane pane-8" id="test">
@@ -157,13 +143,18 @@ export function HowPage() {
             <p className="quiet">We wrote both the replies and the labels, so this shows how it behaves on cases we thought of, not how real people write. Repeat runs may come from a cache.</p>
           </section>
 
-          {THREATS.map(([name, text]) => (
-            <section className="pane pane-3 pane-stop" key={name}>
-              <Icon name="shield" size={28} />
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </section>
-          ))}
+          <section className="pane pane-12 pane-band">
+            <h2>What happens when someone attacks it</h2>
+            <ul className="band">
+              {THREATS.map(([icon, name, text]) => (
+                <li key={name}>
+                  <Icon name={icon} size={26} />
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <section className="pane pane-7 pane-tint">
             <h2>What it borrows from research</h2>

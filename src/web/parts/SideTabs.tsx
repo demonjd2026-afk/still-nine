@@ -43,7 +43,7 @@ function Rumours({ view, onPick }: { view: RoomView; onPick: (id: string) => voi
     <div className="parts">
       <Section title="Spreading now" icon="route" count={view.strays.length || undefined} tone={view.strays.length ? 'warn' : undefined}>
         {view.strays.map((s) => (
-          <article key={s.fact + s.value} className="rumour">
+          <article key={s.fact + s.value} className="stray">
             <h4>
               {s.holders.length} people say {s.value}
             </h4>
