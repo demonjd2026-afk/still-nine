@@ -101,7 +101,7 @@ Measured on the live site on 27 December 2026, with `gemma-4-26b-a4b-it` as the 
 | Clear confirmations believed first time | 28 of 28 | 27 of 28 |
 | Trick messages that changed nothing | **20 of 20** | 1 of 20 |
 
-It read 115 of the 120 exactly as labelled, including all 40 that were held out while the prompt and parser were adjusted. The first live run found real faults, such as false alarms on 4 people. They were fixed, and [`test/live-findings.test.ts`](test/live-findings.test.ts) keeps them fixed. The three wrong plans it missed stay open, so the agent asks those people again.
+It read 115 of the 120 exactly as labelled, including all 40 that were held out while the prompt and parser were adjusted. In the first run it was 39 of those 40, and a rule written for a different reply also fixed the last one. The first live run found real faults, such as false alarms on 4 people. They were fixed, and [`test/live-findings.test.ts`](test/live-findings.test.ts) keeps them fixed. The three wrong plans it missed stay open, so the agent asks those people again.
 
 We wrote both the replies and the labels, so the results show how it behaves on cases we thought of, not how real people write.
 
