@@ -66,14 +66,14 @@ export function usePlayback(box: React.RefObject<HTMLElement | null>): Playback 
 }
 
 /** The building, played back like a film: captions, chapters and a timeline. */
-export function Player({ play, box, picked, onPick, children }: { play: Playback; box: React.RefObject<HTMLDivElement | null>; picked: string | null; onPick: (id: string) => void; children?: ReactNode }) {
+export function Player({ play, box, picked, onPick, children, hidden }: { hidden?: boolean; play: Playback; box: React.RefObject<HTMLDivElement | null>; picked: string | null; onPick: (id: string) => void; children?: ReactNode }) {
   const { replay, view, at } = play;
   const length = replay?.length ?? 1;
   const progress = view?.phase === 'done' ? 1 : view?.deadlineAt && replay ? at / (view.deadlineAt - replay.startedAt) : 0;
   const full = () => void (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen())?.catch(() => {});
   const chapter = replay?.chapters.findLast((c) => c.at <= at);
   return (
-    <div className="player" ref={box}>
+    <div className="player" ref={box} hidden={hidden}>
       <div className="player-screen">
         {view ? (
           <Facade view={view} progress={progress} picked={picked} onPick={onPick} now={replay!.startedAt + at} pace={play.speed} />

@@ -58,16 +58,47 @@ function Launch() {
   );
 }
 
-const TABS = [
-  { id: 'replay', name: 'Replay', icon: 'play' },
-  { id: 'live', name: 'Run it live', icon: 'send' },
+/** The id from the video's YouTube address, and the second each part starts. Until it is set, the page has no video tab. */
+const VIDEO: string | null = null;
+const PARTS = [
+  { at: 0, name: 'The problem' },
+  { at: 32, name: 'Run it live' },
+  { at: 58, name: 'Try to fool it' },
+  { at: 90, name: 'Trace the rumour' },
+  { at: 110, name: 'Use your own change' },
+  { at: 130, name: 'Why it holds' },
 ] as const;
+
+const TABS = [
+  ...(VIDEO ? [{ id: 'video', name: 'Video', icon: 'film' } as const] : []),
+  { id: 'replay', name: 'Replay', icon: 'play' } as const,
+  { id: 'live', name: 'Run it live', icon: 'send' } as const,
+];
+
+/** YouTube is only contacted once someone presses play. */
+function Video({ from, onPlay }: { from: number | null; onPlay: (at: number) => void }) {
+  return (
+    <div className="watch-screen">
+      {from === null ? (
+        <button type="button" className="watch-poster" onClick={() => onPlay(0)} aria-label="Play the demo video">
+          <img src="/demo-poster.jpg" alt="" width="1536" height="864" />
+          <span className="watch-play">
+            <Icon name="play" size={44} />
+          </span>
+        </button>
+      ) : (
+        <iframe key={from} src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&rel=0&start=${from}`} title="Still Nine demo video" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
+      )}
+    </div>
+  );
+}
 
 /** A recorded run to watch at once, and a live one a press away. */
 export function DemoPage() {
   const box = useRef<HTMLDivElement>(null);
   const play = usePlayback(box);
-  const [tab, setTab] = useState<string>(() => (location.hash === '#live' ? 'live' : 'replay'));
+  const [tab, setTab] = useState<string>(() => (location.hash === '#live' ? 'live' : VIDEO ? 'video' : 'replay'));
+  const [from, setFrom] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const { view, replay } = play;
   const person = view?.people.find((p) => p.id === picked);
@@ -77,8 +108,9 @@ export function DemoPage() {
       <Header />
       <main className="room-main">
         <div className="stage stage-player">
-          <h1 className="sr-only">Live demo</h1>
-          <Player play={play} box={box} picked={picked} onPick={(id) => (setPicked((x) => (x === id ? null : id)), setTab('replay'))} />
+          <h1 className="sr-only">Watch the demo</h1>
+          {tab === 'video' && <Video from={from} onPlay={setFrom} />}
+          <Player hidden={tab === 'video'} play={play} box={box} picked={picked} onPick={(id) => (setPicked((x) => (x === id ? null : id)), setTab('replay'))} />
         </div>
         <div className="side">
           {person && view && replay ? (
@@ -93,7 +125,7 @@ export function DemoPage() {
             />
           ) : (
             <Tabs.Root className="side-tabs" value={tab} onValueChange={setTab}>
-              <Tabs.List className="side-list side-list-2" aria-label="Demo">
+              <Tabs.List className="side-list" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }} aria-label="Demo">
                 {TABS.map((t) => (
                   <Tabs.Trigger key={t.id} value={t.id}>
                     {tab === t.id && <motion.span layoutId="demo-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
@@ -103,6 +135,24 @@ export function DemoPage() {
                   </Tabs.Trigger>
                 ))}
               </Tabs.List>
+              {VIDEO && (
+                <Tabs.Content value="video" className="side-body" tabIndex={-1}>
+                  <div className="parts">
+                    <Section title="In this video" icon="layers">
+                      <ol className="chapters">
+                        {PARTS.map((p) => (
+                          <li key={p.at}>
+                            <button type="button" aria-current={from === p.at || undefined} onClick={() => setFrom(p.at)}>
+                              <span>{p.name}</span>
+                              <time>{`${Math.floor(p.at / 60)}:${String(p.at % 60).padStart(2, '0')}`}</time>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    </Section>
+                  </div>
+                </Tabs.Content>
+              )}
               <Tabs.Content value="replay" className="side-body" tabIndex={-1}>
                 <div className="parts">
                   <Section title="Chapters" icon="layers">
@@ -117,7 +167,7 @@ export function DemoPage() {
               </Tabs.Content>
             </Tabs.Root>
           )}
-          {tab === 'replay' && !person && (
+          {tab !== 'live' && !person && (
             <button type="button" className="button button-big side-cta" onClick={() => setTab('live')}>
               Now try to fool it yourself
             </button>

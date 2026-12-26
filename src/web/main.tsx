@@ -17,7 +17,7 @@ import { useRoute } from './router.tsx';
 
 const PAGES: Record<string, { page: () => React.ReactNode; title: string }> = {
   '/': { page: Landing, title: 'Still Nine: who still believes the old plan?' },
-  '/demo': { page: DemoPage, title: 'Live demo | Still Nine' },
+  '/demo': { page: DemoPage, title: 'Watch the demo | Still Nine' },
   '/room': { page: RoomPage, title: 'The building | Still Nine' },
   '/run': { page: RoomPage, title: 'Your change | Still Nine' },
   '/new': { page: NewPage, title: 'What changed? | Still Nine' },

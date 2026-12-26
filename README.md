@@ -12,9 +12,9 @@
 
 </div>
 
-**Live: [still-nine.jayanthdolai.workers.dev](https://still-nine.jayanthdolai.workers.dev)**. No account needed. Open **Live demo** and press **Approve and start**.
+**Live: [still-nine.jayanthdolai.workers.dev](https://still-nine.jayanthdolai.workers.dev)**. No account needed. Open **Watch the demo**, choose **Run it live** and press **Approve and start**.
 
-Short on time? The **Live demo** page plays back a real run from 27 December 2026, recorded update by update and unedited. **Run it live** starts a new one.
+Short on time? The **Watch the demo** page plays back a real run from 27 December 2026, recorded update by update and unedited. **Run it live** starts a new one.
 
 ## The problem
 

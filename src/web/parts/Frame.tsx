@@ -6,9 +6,9 @@ import { Icon, Mark } from './Icon.tsx';
 
 const TABS = [
   { href: '/', name: 'Home', icon: 'home' },
-  { href: '/demo', name: 'Live demo', icon: 'building' },
   { href: '/new', name: 'Your change', icon: 'pen' },
   { href: '/how', name: 'How it works', icon: 'layers' },
+  { href: '/demo', name: 'Watch the demo', icon: 'film' },
 ] as const;
 
 function Tabs({ where }: { where: 'top' | 'bottom' }) {
@@ -30,7 +30,7 @@ function Tabs({ where }: { where: 'top' | 'bottom' }) {
           >
             {here && <motion.span layoutId={`tab-${where}`} className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
             <Icon name={t.icon} size={where === 'top' ? 18 : 22} />
-            <span>{t.name}</span>
+            <span>{where === 'bottom' && t.href === '/demo' ? 'Watch' : t.name}</span>
             {t.href === '/demo' && <i className="live-dot" aria-hidden="true" />}
           </a>
         );
