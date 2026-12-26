@@ -1,0 +1,196 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { PersonView, RoomView } from '../../shared/view.ts';
+import { api, fromHash, replyHref, roomHref, type RoomRef } from '../api.ts';
+import { useAction, useNow, useRoom } from '../hooks.ts';
+import { AgentPanel } from '../parts/AgentPanel.tsx';
+import { Facade } from '../parts/Facade.tsx';
+import { Header } from '../parts/Frame.tsx';
+import { PersonPanel } from '../parts/PersonPanel.tsx';
+import { CopyButton, Qr, whatsApp } from '../parts/Share.tsx';
+import { demoClock } from '../sky.ts';
+import { ORDER, plural, STATUS } from '../words.ts';
+
+function timeLeft(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) return `${s} seconds`;
+  if (s < 5400) return `${Math.round(s / 60)} minutes`;
+  return `${Math.round(s / 3600)} hours`;
+}
+
+function Tally({ people }: { people: PersonView[] }) {
+  const rows = ORDER.map((s) => ({ s, n: people.filter((p) => p.status === s).length })).filter((r) => r.n > 0);
+  return (
+    <ul className="tally">
+      {rows.map(({ s, n }) => (
+        <li key={s} data-status={s} title={STATUS[s].means}>
+          <strong>{n}</strong> {STATUS[s].count}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What a reply counter would have told the organiser, from this run's own messages. */
+function Outcome({ view }: { view: RoomView }) {
+  const have = view.people.filter((p) => p.status === 'current').length;
+  const calls = view.people.filter((p) => p.status === 'handed' && !p.reached);
+  const replied = view.people.filter((p) => p.thread[1]?.from === 'person');
+  const unproven = replied.filter((p) => p.tries > 0 || p.status !== 'current' || p.thread.filter((m) => m.from === 'person').length > 1);
+  const again = useAction(async () => {
+    location.assign(roomHref(await api.demo()));
+  });
+  return (
+    <div className="outcome" role="status">
+      <h2>
+        {have} of {view.people.length} have the new plan.
+      </h2>
+      <p>
+        {replied.length} people answered the announcement. Counting replies would have called them all informed, but {unproven.length} of them had the wrong plan or had not shown they had the right one.
+      </p>
+      {calls.length > 0 && <p>Call {calls.map((p) => p.name).join(', ')}. Messages did not reach {calls.length === 1 ? 'that person' : 'them'}.</p>}
+      {view.mode === 'demo' && (
+        <div className="row">
+          <button type="button" className="button" onClick={() => again.go()} disabled={again.busy}>
+            Run it again
+          </button>
+          <a className="button button-quiet" href="/new">
+            Use it for your own change
+          </a>
+        </div>
+      )}
+      {again.error && <p className="error">{again.error}</p>}
+    </div>
+  );
+}
+
+function Approve({ view, room }: { view: RoomView; room: RoomRef }) {
+  const start = useAction(async () => void (await api.start(room)));
+  return (
+    <div className="approve">
+      <p className="quiet">This goes to {plural(view.people.length, 'person', 'people')}. Nothing is sent until you approve it.</p>
+      <blockquote>{view.announcement}</blockquote>
+      <button type="button" className="button" onClick={() => start.go()} disabled={start.busy}>
+        {start.busy ? 'Sending' : 'Approve and send'}
+      </button>
+      {start.error && <p className="error">{start.error}</p>}
+    </div>
+  );
+}
+
+function PersonLink({ view, p, token }: { view: RoomView; p: PersonView; token: string | undefined }) {
+  if (!token || view.phase === 'draft') return null;
+  const href = replyHref(view.id, token);
+  const latest = [...p.thread].reverse().find((m) => m.from === 'agent')?.text ?? view.announcement;
+  return (
+    <div className="deliver">
+      <p>{view.mode === 'demo' ? 'Open this link on your phone and answer as this person.' : 'Their private link. Send it again whenever the agent writes to them.'}</p>
+      {view.mode === 'demo' && <Qr text={href} />}
+      <div className="row">
+        {view.mode === 'live' && (
+          <a className="button" href={whatsApp(`${latest}\n\nReply here: ${href}`)} target="_blank" rel="noreferrer">
+            Send on WhatsApp
+          </a>
+        )}
+        <CopyButton text={href} label="Copy link" />
+        <a className="button button-quiet" href={href} target="_blank" rel="noreferrer">
+          Open it here
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function RoomPage() {
+  const hash = fromHash();
+  const id = hash?.[0];
+  const key = hash?.[1];
+  const room = useMemo<RoomRef | null>(() => (id && key ? { id, key } : null), [id, key]);
+  const { view, link } = useRoom(room);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [tokens, setTokens] = useState<Record<string, string>>({});
+  const now = useNow(view?.serverNow, view?.phase === 'running');
+  const real = view?.people.filter((p) => !p.simulated).length ?? 0;
+
+  useEffect(() => {
+    if (!room || !real) return;
+    api.links(room).then((l) => setTokens(Object.fromEntries(l.map((x) => [x.person, x.token])))).catch(() => {});
+  }, [room, real]);
+  const join = useAction(async () => {
+    const j = await api.join(room!, 'Guest');
+    setTokens((t) => ({ ...t, [j.person]: j.token }));
+    setPicked(j.person);
+  });
+
+  if (link === 'refused' || !room) {
+    return (
+      <>
+        <Header />
+        <main className="message">
+          <h1>This room is closed.</h1>
+          <p>Rooms are deleted after a day, and they open only with the full link you were given.</p>
+          <a className="button" href="/">
+            Start a new one
+          </a>
+        </main>
+      </>
+    );
+  }
+
+  const progress = !view?.startedAt ? 0 : view.phase === 'done' && view.people.every((p) => p.status === 'current' || p.status === 'handed') ? 1 : Math.min(1, (now - view.startedAt) / (view.deadlineAt! - view.startedAt));
+  const person = view?.people.find((p) => p.id === picked);
+  const joined = view?.people.some((p) => !p.simulated);
+
+  return (
+    <div className="room">
+      <Header />
+      {!view ? (
+        <main className="room-main" aria-busy="true">
+          <div className="scene scene-loading">
+            <p>Opening the building</p>
+          </div>
+          <div className="side panel-loading" />
+        </main>
+      ) : (
+        <main className="room-main">
+          <div className="stage">
+            <div className="stage-top">
+              <div>
+                <h1>{view.title}</h1>
+                <p className="change">
+                  {view.facts.map((f) => (
+                    <span key={f.key}>
+                      <s>{f.oldValue}</s> <b>{f.newValue}</b>
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <div className="clock">
+                <strong>{view.mode === 'demo' ? demoClock(progress) : view.phase === 'running' ? timeLeft(view.deadlineAt! - now) : ''}</strong>
+                <span>{view.phase === 'draft' ? '' : view.phase === 'done' ? 'Finished' : view.mode === 'demo' ? 'The night before' : 'left'}</span>
+              </div>
+            </div>
+            <Facade view={view} progress={progress} picked={picked} onPick={(p) => setPicked((x) => (x === p ? null : p))} />
+            <div className="stage-foot">
+              <Tally people={view.people} />
+              {view.mode === 'demo' && view.phase !== 'done' && !joined && (
+                <button type="button" className="button button-quiet" onClick={() => join.go()} disabled={join.busy}>
+                  Join and try to fool it
+                </button>
+              )}
+            </div>
+            {(join.error || link === 'retrying') && <p className="error">{join.error ?? 'Connection lost. Reconnecting. The agent is still working.'}</p>}
+          </div>
+          <div className="side">
+            {view.phase === 'draft' && <Approve view={view} room={room} />}
+            {view.phase === 'done' && !person && <Outcome view={view} />}
+            {person ? (
+              <PersonPanel view={view} p={person} link={<PersonLink view={view} p={person} token={tokens[person.id]} />} onClose={() => setPicked(null)} onReached={() => void api.reached(room, person.id).catch(() => {})} />
+            ) : (
+              <AgentPanel view={view} onPick={setPicked} />
+            )}
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}
