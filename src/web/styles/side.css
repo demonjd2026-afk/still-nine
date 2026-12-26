@@ -37,7 +37,7 @@
 .more:hover { background: var(--surface); }
 
 /* Someone's window, small: what they believe, on the glass. */
-.mini { flex: none; display: grid; place-items: center; width: 3.3rem; height: 3rem; border: 3px solid var(--oxblood); border-radius: 1.5rem 1.5rem 3px 3px; background: var(--swatch); color: #14243a; font: 720 0.95rem/1 var(--display); font-stretch: 80%; padding-top: 0.35rem; white-space: nowrap; }
+.mini { flex: none; display: grid; place-items: center; width: 3.3rem; height: 3rem; border: 3px solid var(--oxblood); border-radius: 1.5rem 1.5rem 3px 3px; background: var(--swatch); color: #14243a; font: 680 0.86rem/1 var(--display); padding-top: 0.35rem; white-space: nowrap; }
 .mini-small { width: 1.9rem; height: 1.9rem; border-width: 2px; border-radius: 0.95rem 0.95rem 3px 3px; font-size: 0.85rem; padding-top: 0.15rem; }
 [data-status='waiting'] .mini, [data-status='silent'] .mini, [data-status='handed'] .mini, .mini[data-status='waiting'], .mini[data-status='silent'], .mini[data-status='handed'] { color: #f4f1ea; }
 
@@ -122,7 +122,7 @@
 /* The page a person opens from their link. */
 .reply { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 5vw, 6rem); padding: clamp(1rem, 3vw, 3rem) clamp(1rem, 6vw, 7rem); align-items: center; background: linear-gradient(150deg, #1c2a63, #74509a 58%, #e58f7c); }
 .reply-about { display: grid; gap: 1rem; color: #f5f6f0; }
-.reply-about h1 { font-size: clamp(2.2rem, 5.5vw, 5rem); font-stretch: 86%; }
+.reply-about h1 { font-size: clamp(2.2rem, 5.5vw, 5rem); }
 .reply-about p { font-size: 1.2rem; max-width: 40ch; }
 .reply-about .fine { color: #e3e0ea; font-size: 1rem; }
 .reply-window { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: min(46rem, calc(100svh - 4rem)); background: var(--surface); border-radius: 1.6rem 1.6rem 10px 10px; overflow: hidden; border: 5px solid var(--oxblood); box-shadow: 0 24px 60px -20px rgb(8 14 34 / 0.7); }

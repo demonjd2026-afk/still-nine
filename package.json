@@ -15,8 +15,6 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
     "@number-flow/react": "^0.6.2",
     "@radix-ui/react-tabs": "^1.2.7",
     "@react-three/drei": "^10.7.9",

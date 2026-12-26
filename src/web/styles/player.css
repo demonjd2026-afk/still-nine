@@ -115,7 +115,7 @@ body::after { background: light-dark(#7a88b8, #8fa6e6); --arch: url("data:image/
 .versus { grid-template-columns: 1fr calc(50% + 0.02rem); }
 .versus > div + div { padding-left: 2.4rem; border-left: 1px solid var(--line); }
 .versus > div > span:first-child { font-weight: 650; }
-.versus strong { font: 780 clamp(3.4rem, 6.4vw, 6rem)/0.92 var(--display); font-stretch: 84%; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--wrong); }
+.versus strong { font: 700 clamp(3rem, 5.6vw, 5.3rem)/0.95 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.05em; color: var(--wrong); }
 .versus [data-ours] strong { color: var(--good); }
 .versus small, .score-card small { font-size: 0.32em; font-weight: 600; letter-spacing: 0; color: var(--quiet); }
 .tiny { display: grid; grid-template-columns: repeat(23, minmax(0, 1fr)); gap: 0.32rem 0.28rem; margin-top: 0.5rem; }
@@ -124,7 +124,7 @@ body::after { background: light-dark(#7a88b8, #8fa6e6); --arch: url("data:image/
 .score-key { color: var(--quiet); font-size: 0.95rem; }
 .score-card { display: grid; gap: 0.5rem; align-content: start; padding: 1.3rem 1.4rem 1.2rem; }
 .score-icon { display: grid; place-items: center; width: 3rem; height: 3.2rem; margin-bottom: 0.3rem; border-radius: 1.5rem 1.5rem 6px 6px; background: linear-gradient(light-dark(#1f7f66, #7fe3c3), light-dark(#0c5a47, #3fae8d)); color: light-dark(#fff, #05261d); box-shadow: 0 10px 24px -10px light-dark(#0c5a47, #7fe3c3); }
-.score-card strong { font: 760 3.1rem/0.95 var(--display); font-stretch: 88%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.score-card strong { font: 700 2.8rem/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .score-card small { font-size: 0.42em; }
 .score-card h3 { font-size: 1.15rem; line-height: 1.2; min-height: 2.4em; }
 .score-card p { color: var(--quiet); font-size: 0.93rem; }

@@ -1,5 +1,4 @@
-import '@fontsource-variable/bricolage-grotesque/standard.css';
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import './styles/fonts.css';
 import './styles/base.css';
 import './styles/frame.css';
 import './styles/landing.css';

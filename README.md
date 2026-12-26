@@ -149,4 +149,4 @@ The idea and a design outline were worked out on 23 December 2026. All the code 
 
 ## Licence
 
-[MIT](LICENSE). Bricolage Grotesque and Atkinson Hyperlegible Next are used under the SIL Open Font License.
+[MIT](LICENSE). Geist, and the Bricolage Grotesque outlines in the 3D sign, are used under the SIL Open Font License.

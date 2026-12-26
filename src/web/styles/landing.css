@@ -5,7 +5,7 @@
 .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 13 30 / 0.82), rgb(6 13 30 / 0.45) 34%, transparent 56%); pointer-events: none; }
 .hero-words, .reel { position: absolute; z-index: 1; bottom: clamp(1.25rem, 4svh, 2.75rem); }
 .hero-words { left: var(--edge); width: min(43rem, 46vw); display: grid; gap: 1rem; }
-.hero-words h1 { font-size: clamp(2.4rem, 5.6vw, 6.2rem); font-weight: 760; font-stretch: 82%; line-height: 0.95; }
+.hero-words h1 { font-size: clamp(2.3rem, 4.5vw, 5.1rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
 .hero-words p { font-size: 1.18rem; max-width: 46ch; }
 .hero .button:not(.button-glass), .pane-dusk .button { background: #f0a23a; color: #1b1405; }
 .button-glass { background: rgb(255 255 255 / 0.13); border-color: rgb(255 255 255 / 0.42); color: #fff; backdrop-filter: blur(10px); }
@@ -64,7 +64,7 @@
   .loop li:not(:last-child)::after { display: none; }
 }
 @media (max-width: 44rem) {
-  .hero-words h1 { font-size: 2.6rem; }
+  .hero-words h1 { font-size: 2.35rem; }
   .hero-words p { font-size: 1.08rem; }
   .reel-card { min-height: 11.5rem; padding: 1rem 1.1rem; }
   .judge { grid-template-columns: minmax(0, 1fr); }
