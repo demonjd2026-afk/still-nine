@@ -154,7 +154,9 @@ export async function decide(start: Situation, model: Model | null): Promise<Ope
   }
 
   // The model broke, or left the most valuable work undone. Code finishes the round.
-  const mustDo = run.failed || !model ? fallbackPlan(s) : fallbackPlan(s).filter((a) => overdue(s, a));
+  // An empty round is fine while answers are due. With none due, it would only burn time.
+  const stalled = !run.decisions.length && s.people.every((p) => isClosed(p) || p.awaitingSince === null);
+  const mustDo = run.failed || !model || stalled ? fallbackPlan(s) : fallbackPlan(s).filter((a) => overdue(s, a));
   for (const a of mustDo.slice(0, Math.max(0, MAX_ACTIONS - run.decisions.length))) {
     if (!gate(a, s).ok) continue;
     run.decisions.push({ ...a, by: 'rules', ownWords: false });

@@ -146,8 +146,18 @@ describe('the agent loop', () => {
     expect(run.decisions[0]!.message).toBeUndefined();
   });
   it('still helps people who are wrong when the model skips them', async () => {
-    const run = await decide(s, new ScriptedModel([{ actions: [], done: true }]));
+    const busy = situation([...s.people, { ...said(person('p3'), 'unknown', 'unknown'), awaitingSince: 1 }]);
+    const run = await decide(busy, new ScriptedModel([{ actions: [], done: true }]));
     expect(run.decisions).toEqual([expect.objectContaining({ by: 'rules', tool: 'correct', person: 'p1' })]);
+  });
+  it('makes the call itself when the model keeps proposing what the rules refuse', async () => {
+    let suresh = person('p2', 'Suresh Babu', 3);
+    for (let i = 0; i < 3; i++) suresh = applySilence(suresh);
+    const end = situation([{ ...suresh, tries: 2, lastTool: 'resend' }]);
+    const stuck = new ScriptedModel(Array(3).fill({ actions: [{ tool: 'ask', person: 'p2', why: 'x' }, { tool: 'resend', person: 'p2', why: 'x' }] }));
+    const run = await decide(end, stuck);
+    expect(run.refused.length).toBeGreaterThan(0);
+    expect(run.decisions).toEqual([expect.objectContaining({ by: 'rules', tool: 'call', person: 'p2' })]);
   });
   it('keeps working with no model at all', async () => {
     const run = await decide(s, null);
