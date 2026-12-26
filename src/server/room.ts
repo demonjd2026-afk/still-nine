@@ -5,7 +5,7 @@ import { afterCorrection, applyReply, applySilence, freshPerson } from '../core/
 import { interpret, type FactFinding } from '../core/interpret.ts';
 import { announcement, greet, template } from '../core/messages.ts';
 import { decide, type Decision } from '../core/operator.ts';
-import { callList, isClosed, type Situation } from '../core/policy.ts';
+import { callList, isClosed, nothingLeft, type Situation } from '../core/policy.ts';
 import { MAX_REPLY, readReply } from '../core/reader.ts';
 import { findStrays } from '../core/strays.ts';
 import { CAST, DEMO_PLAN, scripted } from '../demo/cast.ts';
@@ -282,6 +282,7 @@ export class Room extends DurableObject<Env> {
 
   private async act(): Promise<void> {
     const before = this.situation();
+    if (nothingLeft(before)) return this.closeOut('Messages are not getting through.');
     this.thinking = true;
     this.push();
     const known = new Set(this.kv<string[]>('knownStrays') ?? []);
@@ -296,7 +297,7 @@ export class Room extends DurableObject<Env> {
 
     // Replies may have arrived while the model was thinking. Drop actions they made pointless.
     const meta = this.meta()!;
-    for (const thought of run.thoughts) this.log('thought', thought);
+    for (const thought of run.thoughts) this.log('thought', this.named(thought));
     for (const r of run.refused) this.log('refused', `Refused: ${r.tool} for ${this.person(r.person)?.name ?? 'an unknown person'}.`, r.person, r.reason);
     if (run.failed) this.log('fallback', 'The model did not answer, so the built-in rules chose this round.', null, run.failed);
     for (const d of run.decisions) this.carryOut(d, before);
@@ -304,7 +305,13 @@ export class Room extends DurableObject<Env> {
     this.push();
   }
 
-  private carryOut(d: Decision, before: Situation): void {
+  /** The model knows people only by code. The organiser knows them by name. */
+  private named(text: string): string {
+    return text.replace(/\bp\d{2}\b/g, (id) => this.person(id)?.name ?? id);
+  }
+
+  private carryOut(choice: Decision, before: Situation): void {
+    const d = { ...choice, why: this.named(choice.why) };
     const p = this.person(d.person)!;
     const was = before.people.find((x) => x.id === d.person)!;
     if (isClosed(p) || p.replies !== was.replies) return;
@@ -338,11 +345,11 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Time is up. Whoever is left goes on the phone list, worst risk first. */
-  private closeOut(): void {
+  private closeOut(because = 'Time ran out before they confirmed.'): void {
     for (const id of callList(this.situation())) {
       const p = this.person(id)!;
-      this.savePerson({ ...p, status: 'handed', awaitingSince: null, because: 'Time ran out before they confirmed.' });
-      this.log('call', `Please call ${p.name}. Time ran out.`, id);
+      this.savePerson({ ...p, status: 'handed', awaitingSince: null, because });
+      this.log('call', `Please call ${p.name}.`, id, because);
     }
     this.finish();
   }

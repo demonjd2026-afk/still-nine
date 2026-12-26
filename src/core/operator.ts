@@ -3,7 +3,7 @@ import type { Action, ActionTool, PersonState } from './types.ts';
 import type { Model } from './model.ts';
 import { firstJsonObject } from './json.ts';
 import { canWaitForSource, fallbackPlan, gate, isClosed, options, type Situation } from './policy.ts';
-import { checkMessage } from './messages.ts';
+import { checkMessage, withQuestion } from './messages.ts';
 import { risk } from './belief.ts';
 
 export const MAX_TURNS = 3;
@@ -27,6 +27,8 @@ const Turn = z.object({
 
 export const OPERATOR_PROMPT = `You are Still Nine. A plan changed. Your goal is that every person holds the new plan before the deadline, with as few messages as possible.
 
+You already know the new plan: it is the first line you are given. Asking someone shows you what they believe. It never teaches you the plan, and nobody has to spread it for you.
+
 You work in turns: look at the situation, pick tools, then see what happened to each one before you go again.
 
 Tools:
@@ -39,7 +41,9 @@ Tools:
 
 Code checks every action and refuses the ones that break a rule, with the reason. Fix those or drop them. "value" is a rough estimate of how much an action helps. It is advice: depart from it when the wider picture gives you a reason, and say so in why.
 
-Message is optional. If you write one: 12 to 280 characters, plain words, no names, no links, ends with a question. For correct and resend it must contain every new value. If you leave it out, a standard message is sent.
+Message is optional. If you write one: 12 to 280 characters, plain words, no names, no links. The last sentence must be a question. For correct and resend it must contain every new value. If you leave it out, a standard message is sent.
+
+The organiser reads thought and why. Write them as short, plain sentences about people, using their ids. Do not mention risk, stake, value or facts as codes.
 
 Return one JSON object and nothing else:
 {"thought":"<one or two sentences on what matters now>","actions":[{"tool":"ask","person":"p01","why":"<short reason>","message":"<optional>"}],"done":false}
@@ -137,9 +141,10 @@ export async function decide(start: Situation, model: Model | null): Promise<Ope
         continue;
       }
       const stray = s.strays.find((x) => x.holders.includes(person.id));
-      const wording = a.message && a.tool !== 'call' ? checkMessage(a.message, a.tool, s.plan, person, s.people, stray) : { ok: false };
+      const text = a.message && a.tool !== 'call' && a.tool !== 'trace' ? withQuestion(a.message, s.plan, person) : a.message;
+      const wording = text && a.tool !== 'call' ? checkMessage(text, a.tool, s.plan, person, s.people, stray) : { ok: false };
       if (a.message && !wording.ok && wording.reason) run.refused.push({ tool: `${a.tool} wording`, person: a.person, reason: wording.reason });
-      run.decisions.push({ tool: a.tool, person: a.person, why: a.why || 'No reason given.', by: 'model', ownWords: wording.ok, ...(wording.ok ? { message: a.message! } : {}) });
+      run.decisions.push({ tool: a.tool, person: a.person, why: a.why || 'No reason given.', by: 'model', ownWords: wording.ok, ...(wording.ok ? { message: text! } : {}) });
       results.push(`${a.tool} ${a.person}: accepted${wording.ok || !a.message ? '' : `, with the standard message instead. ${wording.reason}`}`);
       s = commit(s, a.tool, a.person);
     }

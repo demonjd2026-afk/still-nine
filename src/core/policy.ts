@@ -133,6 +133,15 @@ export function fallbackPlan(s: Situation): Action[] {
     .map(({ p, best }) => ({ tool: best.tool, person: p.id, why: reason[best.tool] }));
 }
 
+/**
+ * True when nobody who is still open has an answer due or an action worth taking.
+ * Waiting longer would change nothing, so the organiser should hear about them now.
+ */
+export function nothingLeft(s: Situation): boolean {
+  const open = s.people.filter((p) => !isClosed(p));
+  return open.length > 0 && open.every((p) => p.tries > 0 && p.awaitingSince === null && !canWaitForSource(p, s) && options(p, s).length === 0);
+}
+
 /** At the deadline, spend the remaining calls where being wrong costs most. */
 export function callList(s: Situation): string[] {
   return s.people

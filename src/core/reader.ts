@@ -5,7 +5,7 @@ import { firstJsonObject } from './json.ts';
 import { readWithRules } from './rules-reader.ts';
 
 /** Bump when the prompt changes, so cached readings are not reused. */
-export const READER_VERSION = 'r1';
+export const READER_VERSION = 'r2';
 export const MAX_REPLY = 500;
 
 const ReadingShape = z.object({
@@ -38,7 +38,8 @@ Return one JSON object and nothing else:
 Rules:
 - Add a claim only when the reply itself names a value. "ok", "got it", "will be there" and a thumbs-up name none, so claims is [].
 - quote must be copied character for character from the reply and must contain the value.
-- "states": they say it is so, or that they will act on it. "asks": they are only asking whether it is so. "denies": they say it is not so, or no longer so.
+- "states": they say it is so, or that they will act on it. "asks": they are only asking whether it is so. "denies": they say it is not so, is no longer so, used to be so, or is only what somebody else believes. "Was 9, now 8:30" gives one denies claim and one states claim.
+- A request to change the plan is "asks". Times and places of something else, such as an alarm, a bus or another class, are not claims.
 - If they name two values for one fact, add a claim for each.
 - "same place", "usual time" and similar count as a value.
 - Replies may mix Hindi and English: "9 baje" is 9:00, "saadhe aath" is 8:30.

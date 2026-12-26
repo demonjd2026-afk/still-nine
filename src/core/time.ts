@@ -71,7 +71,8 @@ const RULES: Rule[] = [
   },
   {
     // 830, 0830, 1015. Minutes must end in 0 or 5, which keeps years and roll numbers out.
-    re: /(?<![\d:.#-])(0?[1-9]|1[0-2])([0-5][05])(?![\d%:.]\d|\d|%)(?:\s*(a\.?m\.?|p\.?m\.?)(?![a-z]))?/g,
+    // Neither may a number that is introduced as one.
+    re: /(?<![\d:.#-])(?<!\b(?:number|no|no\.|roll|id|pin|code)(?: is)? )(0?[1-9]|1[0-2])([0-5][05])(?![\d%:.]\d|\d|%)(?:\s*(a\.?m\.?|p\.?m\.?)(?![a-z]))?/g,
     read: (m) => withMeridiem(+m[1]! * 60 + +m[2]!, m[3]),
   },
   {

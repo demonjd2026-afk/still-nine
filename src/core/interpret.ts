@@ -68,14 +68,16 @@ export function interpret(reading: Reading, reply: string, facts: Fact[]): Inter
 
   const h = reading.heardFrom;
   const heardOk = h && locate(h.quote, reply) && squash(h.quote).includes(squash(h.name)) && squash(h.name).length > 1;
-  return { findings, heardFrom: heardOk ? h.name.trim() : null, saysPlanChanged: reading.saysPlanChanged, dropped };
+  return { findings, heardFrom: heardOk ? h.name.trim() : null, saysPlanChanged: reading.saysPlanChanged && !findings.every((f) => f.verdict === 'new'), dropped };
 }
 
 type Kept = { claim: Claim; verdict: Verdict; value: string | null; at: { start: number; end: number } };
 
 function settle(fact: Fact, kept: Kept[], text: string): FactFinding {
   const unknown = (because: string): FactFinding => ({ fact: fact.key, verdict: 'unknown', value: null, quote: null, because });
-  const held = kept.filter((k) => k.claim.stance !== 'denies');
+  // What someone says is so outweighs what they only ask about.
+  const stated = kept.filter((k) => k.claim.stance === 'states');
+  const held = stated.length ? stated : kept.filter((k) => k.claim.stance === 'asks');
   const label = fact.label.toLowerCase();
   if (!held.length) return unknown(`They did not say which ${label} they have.`);
 
@@ -88,8 +90,8 @@ function settle(fact: Fact, kept: Kept[], text: string): FactFinding {
   if (loose.length) return unknown(`Their reply also mentions ${loose[0]!.value}.`);
 
   const quote = first.claim.quote.trim();
-  if (first.verdict === 'new' && held.every((k) => k.claim.stance === 'asks')) {
-    return unknown(`They asked about the new ${label} instead of stating it.`);
+  if (!stated.length) {
+    return unknown(`They asked about the ${label} instead of stating it.`);
   }
   const because = {
     new: `They state the new ${label}.`,

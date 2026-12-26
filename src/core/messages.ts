@@ -41,6 +41,14 @@ export function template(tool: ActionTool, plan: Plan, person: PersonState, stra
   }
 }
 
+/** Models often state the change and forget to ask. The question is what makes the answer mean something, so code adds it. */
+export function withQuestion(text: string, plan: Plan, person: PersonState): string {
+  if (text.includes('?')) return text;
+  const open = openFacts(plan, person);
+  const body = text.trim();
+  return `${body}${/[.!]$/.test(body) ? '' : '.'} In your own words, ${join((open.length ? open : plan.facts).map((f) => ASK[f.kind](f)))}?`;
+}
+
 export interface MessageCheck {
   ok: boolean;
   reason?: string;
