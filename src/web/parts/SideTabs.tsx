@@ -47,7 +47,7 @@ function Rumours({ view, onPick }: { view: RoomView; onPick: (id: string) => voi
             <h4>
               {s.holders.length} people say {s.value}
             </h4>
-            <p>{s.source ? `It started with ${name(s.source)}.` : s.outside ? `They heard it from ${s.outside}.` : 'The agent is asking where they heard it.'}</p>
+            <p>{s.source ? `It started with ${name(s.source)}.` : s.outside ? `One of them names ${s.outside}.` : 'The agent is asking where they heard it.'}</p>
             <ul>
               {[...s.holders].sort((a, b) => Number(b === s.source) - Number(a === s.source)).map((h) => (
                 <li key={h} data-source={h === s.source || undefined}>

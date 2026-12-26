@@ -64,7 +64,7 @@ export const CAST: CastMember[] = [
   student('Aisha Siddiqui', 'Not 9 anymore, 8:30 in Block C. Right.'),
   student('Manav Chawla', 'thx', { ask: '8:30 block c' }),
   student('Pooja Hegde', 'Noted, 8:30 Block C'),
-  student('Siddharth Roy', "Friend says it's back to 9 now?", { ask: 'If it is still on, 8:30 at Block C', correct: 'ok 8:30, Block C, ignoring my friend' }),
+  student('Siddharth Roy', "Friend says it's back to 9 now?", { ask: 'ok so it is still 8:30, Block C', correct: 'ok 8:30, Block C, ignoring my friend' }),
   student('Lakshmi Prasad', 'saadhe aath baje, block C. ok sir'),
   student('Harsh Vardhan', 'will be there', { ask: '8:30, going to Block C straight from the hostel' }),
 ];

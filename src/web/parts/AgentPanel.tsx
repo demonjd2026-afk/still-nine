@@ -45,7 +45,7 @@ export function AgentPanel({ view, onPick, onReached }: { view: RoomView; onPick
           <dl className="stats">
             <div><dt>Replies read</dt><dd>{reads.length}</dd></div>
             <div><dt>Follow-ups sent</dt><dd>{written}</dd></div>
-            <div><dt>Calls used</dt><dd>{view.callsUsed} of {view.callBudget}</dd></div>
+            <div><dt>For you to call</dt><dd>{view.people.filter((p) => p.status === 'handed').length}</dd></div>
           </dl>
         )}
         {view.standIn && <p className="notice">No AI model is running here. A small set of rules is standing in for it, so judge the app by this, not the agent.</p>}

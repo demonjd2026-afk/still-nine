@@ -16,8 +16,8 @@ import { linkToken, randomToken, same } from './tokens.ts';
 
 /** Demo time is squeezed: one night passes in four minutes. */
 const PACE = {
-  demo: { tick: 900, round: 6_500, silence: 13_000 },
-  live: { tick: 5_000, round: 20_000, silence: 15 * 60_000 },
+  demo: { tick: 900, round: 6_500, silence: 13_000, trace: 9_000 },
+  live: { tick: 5_000, round: 20_000, silence: 15 * 60_000, trace: 60_000 },
 };
 const DEMO_LENGTH = 4 * 60_000;
 const KEEP_FOR = 24 * 3_600_000;
@@ -246,7 +246,9 @@ export class Room extends DurableObject<Env> {
     if (this.finishIfDone()) return;
     const fresh = this.meta()!;
     if (Date.now() >= fresh.deadlineAt!) return this.closeOut();
-    if (!this.unread().length && Date.now() - fresh.lastDecision >= PACE[meta.mode].round) await this.act();
+    // An answer about where a rumour came from changes who to help first, so give it a moment to arrive.
+    const tracing = this.people().some((p) => !isClosed(p) && p.lastTool === 'trace' && p.awaitingSince !== null && Date.now() - p.awaitingSince < PACE[meta.mode].trace);
+    if (!tracing && !this.unread().length && Date.now() - fresh.lastDecision >= PACE[meta.mode].round) await this.act();
     this.finishIfDone();
   }
 
@@ -339,6 +341,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private finishIfDone(): boolean {
+    if (this.meta()!.phase === 'done') return true;
     if (!this.people().every(isClosed)) return false;
     this.finish();
     return true;
@@ -515,7 +518,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private strayLine(x: Stray): string {
-    const who = x.source ? `It started with ${this.person(x.source)?.name}.` : x.outside ? `They heard it from ${x.outside}, who is not on your list.` : 'Nobody announced it, so the agent is looking for the source.';
+    const who = x.source ? `It started with ${this.person(x.source)?.name}.` : x.outside ? `One of them names ${x.outside}, which is not on your list.` : 'Nobody announced it, so the agent is looking for the source.';
     return `${x.holders.length} people say ${x.value}. ${who}`;
   }
 

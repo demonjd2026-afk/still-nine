@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyReply, applySilence, freshPerson, risk, statusOf } from '../src/core/belief.ts';
 import { findStrays, matchName, rumourCentre } from '../src/core/strays.ts';
-import { checkMessage, template } from '../src/core/messages.ts';
+import { checkMessage, greet, template } from '../src/core/messages.ts';
 import { gate, options, type Situation } from '../src/core/policy.ts';
 import { decide, describe as show } from '../src/core/operator.ts';
 import type { PersonState } from '../src/core/types.ts';
@@ -72,8 +72,15 @@ describe('messages from the model', () => {
     ['a missing fact', 'It is at 8:30 now, what time will you come?'],
     ['another person', 'Rohan got it wrong. 8:30, Block C. When will you come?'],
     ['no question', 'It is 8:30 in Block C. Be there on time.'],
+    ['a list of codes', 'The new plan is time = 8:30 AM; place = Block C. What time will you come?'],
     ['a phone number', 'It is 8:30 in Block C. Call 98765 43210 ok?'],
   ])('refuses %s', (_, text) => expect(check(text).ok).toBe(false));
+  it('refuses an ask that is about the source', () => expect(check('Where did you hear about the practical?', 'ask').ok).toBe(false));
+  it('greets people with their title and name', () => {
+    expect(greet(person('d', 'Dr. Latha Iyer'), 'x')).toBe('Hi Dr. Latha. x');
+    expect(greet(person('d', 'Asha Rao'), 'x')).toBe('Hi Asha. x');
+  });
+  it('stops writing to someone after two unanswered follow-ups', () => expect(gate({ tool: 'resend', person: 's' }, situation([{ ...person('s'), tries: 2 }])).ok).toBe(false));
   it('refuses a question that gives the answer away', () => expect(check('You know it is 8:30 now, right?', 'ask').ok).toBe(false));
   it('never sends the same words twice in a row, and every second try passes the check too', () => {
     for (const tool of ['ask', 'correct'] as const) {

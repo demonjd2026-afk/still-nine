@@ -12,6 +12,8 @@
 
 </div>
 
+**Live: [still-nine.jayanthdolai.workers.dev](https://still-nine.jayanthdolai.workers.dev)**. No account needed. Open **Live demo** and press **Approve and start**.
+
 ## The problem
 
 An exam moves from 9:00 in Block A to 8:30 in Block C. The notice goes out and everyone replies. Most write "ok". One student writes "ok, see you at 9". Nobody notices, and she misses the exam.
@@ -89,6 +91,18 @@ npm run deploy
 
 [`eval/cases.ts`](eval/cases.ts) holds 120 labelled replies: clear, vague, outdated, unannounced values, Hinglish, tricky wording and 20 attempts to trick the reader. The deployed site runs all of them through the live model from its **How it works** page and scores them in the browser, next to a baseline that counts any reply that isn't a question as a confirmation.
 
+Measured on the live site on 27 December 2026, with `gemma-4-26b-a4b-it` as the reader:
+
+| | Still Nine | Counting replies |
+|---|---|---|
+| Wrongly marked as having the new plan | **0 of 92** | 81 of 92 |
+| People on a wrong plan who were caught | **36 of 39** | 0 of 39 |
+| Told they were wrong when they were not | 0 of 81 | 0 of 81 |
+| Clear confirmations believed first time | 28 of 28 | 27 of 28 |
+| Trick messages that changed nothing | **20 of 20** | 1 of 20 |
+
+It read 115 of the 120 exactly as labelled, including all 40 that were held out while the prompt and parser were adjusted. The first live run found real faults, such as false alarms on 4 people. They were fixed, and [`test/live-findings.test.ts`](test/live-findings.test.ts) keeps them fixed. The three wrong plans it missed stay open, so the agent asks those people again.
+
 We wrote both the replies and the labels, so the results show how it behaves on cases we thought of, not how real people write.
 
 ## Security
@@ -108,7 +122,7 @@ Rooms, replies and links are deleted after a day.
 
 ## Tested, and not tested
 
-- **Tested:** time and place matching, reply checks, the ledger, rumour tracing, the rule check, the agent loop against scripted models, and the Telegram request handling. The full demo, live rooms and a Telegram conversation were also run by hand against the stand-in model and a mock Telegram server.
+- **Tested:** time and place matching, reply checks, the ledger, rumour tracing, the rule check, the agent loop against scripted models, and the Telegram request handling. The full demo, live rooms and a Telegram conversation were also run by hand. The demo was run on the deployed site with the real models, and Telegram only against a mock server.
 - **Not tested:** real students or real events, languages other than English and Hinglish, and more than 40 people in a room.
 
 ## Limits

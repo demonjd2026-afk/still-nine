@@ -85,7 +85,7 @@ function settle(fact: Fact, kept: Kept[], text: string): FactFinding {
   if (held.some((k) => k.value !== first.value)) return unknown(`They gave more than one ${label}.`);
 
   const loose = findMentions(fact, text).filter(
-    (m) => m.value !== first.value && !kept.some((k) => m.start >= k.at.start && m.end <= k.at.end),
+    (m) => m.value !== first.value && !kept.some((k) => m.start < k.at.end && m.end > k.at.start && compare(fact, text.slice(m.start, m.end)).value === k.value),
   );
   if (loose.length) return unknown(`Their reply also mentions ${loose[0]!.value}.`);
 

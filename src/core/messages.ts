@@ -3,7 +3,8 @@ import { findMentions } from './values.ts';
 import { fold } from './time.ts';
 
 const join = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
-const first = (name: string) => name.split(' ')[0]!;
+const TITLE = /^(dr|mr|mrs|ms|prof|sir|smt|shri)\.? /i;
+const first = (name: string) => name.replace(TITLE, '').split(' ')[0]!;
 const lower = (f: Fact) => f.label.toLowerCase();
 
 export function announcement(plan: Plan): string {
@@ -63,7 +64,8 @@ export function checkMessage(text: string, tool: ActionTool, plan: Plan, person:
   const s = fold(text);
   if (text.length < 12 || text.length > 280) return no('The message must be 12 to 280 characters.');
   if (/https?:|www\.|\b[\w-]+\.(com|in|org|net|io|app|link|ly)\b|@|\+?\d[\d\s-]{7,}/.test(s)) return no('The message has a link, address or phone number.');
-  if (/[<>{}[\]`]/.test(text)) return no('The message has markup.');
+  if (/[<>{}[\]`=]/.test(text)) return no('Write it the way a person would, without symbols such as =.');
+  if (tool === 'ask' && /\b(hear|heard|told|tell you|source|find out|get (the|this|that|your))\b/.test(s)) return no('An ask must find out which plan they have, not where it came from.');
   const others = everyone.filter((p) => p.id !== person.id && new RegExp(`(?<!\\p{L})${fold(first(p.name))}(?!\\p{L})`, 'u').test(s));
   if (others.length) return no('The message names somebody else.');
 
@@ -81,4 +83,4 @@ export function checkMessage(text: string, tool: ActionTool, plan: Plan, person:
   return { ok: true };
 }
 
-export const greet = (person: PersonState, body: string) => `Hi ${first(person.name)}. ${body}`;
+export const greet = (person: PersonState, body: string) => `Hi ${TITLE.exec(person.name)?.[0] ?? ''}${first(person.name)}. ${body}`;

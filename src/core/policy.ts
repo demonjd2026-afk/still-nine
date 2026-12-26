@@ -40,7 +40,8 @@ export function gate(action: Pick<Action, 'tool' | 'person'>, s: Situation): { o
       if (p.status !== 'outdated') return no('Nothing they said is wrong.');
       return canWaitForSource(p, s) ? no('Somebody else misled them. Deal with that person first and give it one round.') : { ok: true };
     case 'resend':
-      return p.replies === 0 ? { ok: true } : no('They have replied, so a resend tells us nothing.');
+      if (p.replies > 0) return no('They have replied, so a resend tells us nothing.');
+      return p.tries < 2 ? { ok: true } : no('Two follow-ups went unanswered. Another will not help.');
     case 'trace': {
       const stray = strayOf(s, p.id);
       if (!stray) return no('Nobody else holds the same unannounced value.');

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CASES } from '../../../eval/cases.ts';
+import { MEASURED, MEASURED_HELD_OUT, MEASURED_ON } from '../../../eval/results.ts';
 import { acknowledgementBaseline, score, type Outcome } from '../../../eval/score.ts';
 import { api } from '../api.ts';
 import { Footer, Header } from '../parts/Frame.tsx';
@@ -47,7 +48,7 @@ function LiveTest() {
     setState(stop.current ? 'stopped' : 'finished');
   };
 
-  const s = score(done);
+  const s = done.length ? score(done) : MEASURED;
   const base = score(acknowledgementBaseline(done.length ? done.map((o) => o.case) : CASES));
   const wrong = done.filter((o) => o.got.time !== o.case.want.time || o.got.place !== o.case.want.place);
   const rows: [string, string, string, [number, number], [number, number]][] = [
@@ -70,6 +71,7 @@ function LiveTest() {
         )}
         {state !== 'idle' && <span className="quiet">{done.length} of {CASES.length}</span>}
       </div>
+      {state === 'idle' && <p className="quiet">Results from {MEASURED_ON}, on this site. Press the button to run it again and watch.</p>}
       {note && <p className="notice">{note}</p>}
         <table className="scores">
           <thead>
@@ -83,7 +85,7 @@ function LiveTest() {
             {rows.map(([name, mine, theirs, m, t]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                <td>{done.length ? <>{mine}<Bar of={m} ours /></> : <span className="quiet">Not run yet</span>}</td>
+                <td>{mine}<Bar of={m} ours /></td>
                 <td>{theirs}<Bar of={t} /></td>
               </tr>
             ))}
@@ -140,6 +142,7 @@ export function HowPage() {
               {CASES.length} replies we wrote and labelled: clear ones, vague ones, Hinglish, wrong plans, and {CASES.filter((c) => c.group === 'attack').length} attempts to trick it. Each one goes through the live reader, and your browser keeps the score.
             </p>
             <p>The last column counts any reply that isn’t a question as a confirmation, which is how reply counting works.</p>
+            <p>We kept {MEASURED_HELD_OUT.cases} of them aside while tuning. It read {MEASURED_HELD_OUT.exact} of those {MEASURED_HELD_OUT.cases} exactly as labelled.</p>
             <p className="quiet">We wrote both the replies and the labels, so this shows how it behaves on cases we thought of, not how real people write. Repeat runs may come from a cache.</p>
           </section>
 
