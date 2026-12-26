@@ -35,7 +35,7 @@ Tools:
 - ask: one open question to someone whose reply does not show which plan they have. Ask about the changed details themselves, such as what time they are coming, and cover every detail marked unknown. Never include the answer. It tells you only about that person, never about a source.
 - correct: tell someone who stated a wrong value what the new plan is, and ask them to say it back.
 - resend: write again to someone who never replied.
-- trace: ask someone where they got a value that nobody announced. Use it when two or more people share that value, because one source is misleading several people. Trace before you correct them. Once a source is known, correct the source first.
+- trace: ask someone where they got a value that nobody announced. Use it when two or more people share that value, because one source is misleading several people. Trace two of them in the same turn, because one may only have heard it from outside the list. Trace before you correct them. Once a source is known, correct the source first.
 - inspect: see one person's history. Sends nothing.
 - call: put someone on the organiser's phone list. Calls are scarce. Save them for people messages cannot reach, and for those with the highest stake.
 
@@ -162,7 +162,22 @@ export async function decide(start: Situation, model: Model | null): Promise<Ope
     run.decisions.push({ ...a, by: 'rules', ownWords: false });
     s = commit(s, a.tool, a.person);
   }
+  for (const id of secondWitness(s)) {
+    if (run.decisions.length >= MAX_ACTIONS + 1) break;
+    run.decisions.push({ tool: 'trace', person: id, why: 'One answer may lead off your list, so a second person is asked too.', by: 'rules', ownWords: false });
+    s = commit(s, 'trace', id);
+  }
   return run;
+}
+
+/** Asking one person where a false value came from can end at a noticeboard. Two answers show who passed it on. */
+function secondWitness(s: Situation): string[] {
+  return s.strays.flatMap((x) => {
+    const holders = s.people.filter((p) => x.holders.includes(p.id));
+    if (x.source || holders.filter((p) => p.traced).length !== 1) return [];
+    const next = holders.find((p) => !p.traced && gate({ tool: 'trace', person: p.id }, s).ok && options(p, s).some((o) => o.tool === 'trace'));
+    return next ? [next.id] : [];
+  });
 }
 
 /** Someone known to be wrong is never left waiting because the model skipped them. */

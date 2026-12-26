@@ -3,6 +3,7 @@ import { api, roomHref } from '../api.ts';
 import { useAction } from '../hooks.ts';
 import { go } from '../router.tsx';
 import { Footer, Header } from '../parts/Frame.tsx';
+import { Icon } from '../parts/Icon.tsx';
 import { toFact } from '../../core/drafter.ts';
 import { announcement } from '../../core/messages.ts';
 import { firstName, plural } from '../words.ts';
@@ -16,6 +17,13 @@ interface Row {
 const EXAMPLE = "Tomorrow's physics practical has moved from 9:00 AM to 8:30 AM, and from Block A to Block C.";
 
 const SAMPLE = { title: 'Physics practical', callBudget: 0, facts: [toFact('Time', '9:00 AM', '8:30 AM', 0), toFact('Place', 'Block A', 'Block C', 1)] };
+
+const TODO = [
+  ['Write the change', 'As you would tell people'],
+  ['Check the details', 'Old and new, side by side'],
+  ['Add the people', 'One name on each line'],
+  ['Approve and share', 'Send each person their link'],
+] as const;
 
 /** One person per line: name, then an optional role. A star or two raises the stake. */
 export function parsePeople(text: string) {
@@ -55,6 +63,16 @@ export function NewPage() {
   const edit = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const complete = title.trim() !== '' && rows.length > 0 && rows.every((r) => r.label.trim() && r.oldValue.trim() && r.newValue.trim());
   const ready = complete && list.length > 0 && list.length <= 40;
+  const at = !complete ? (rows.length ? 1 : 0) : ready ? 3 : 2;
+  const example = () => {
+    setMessage(EXAMPLE);
+    setTitle('Physics practical');
+    setRows([
+      { label: 'Time', oldValue: '9:00 AM', newValue: '8:30 AM' },
+      { label: 'Place', oldValue: 'Block A', newValue: 'Block C' },
+    ]);
+    setPeople('Ananya Rao, Student\nFarida Khan, Invigilator *\nSuresh Babu, Lab keys **');
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (ready) create.go();
@@ -64,8 +82,23 @@ export function NewPage() {
     <>
       <Header />
       <main className="page new">
-        <h1>What changed?</h1>
-        <p className="lead">Write it the way you would tell people. You check the details before anything is sent.</p>
+        <div className="new-top">
+          <h1>What changed?</h1>
+          <button type="button" className="button button-quiet" onClick={example}>
+            <Icon name="pen" size={18} /> Fill in an example
+          </button>
+        </div>
+        <ol className="todo">
+          {TODO.map(([name, text], i) => (
+            <li key={name} data-on={i <= at || undefined} aria-current={i === at ? 'step' : undefined}>
+              <span>{i < at ? <Icon name="check" size={18} /> : i + 1}</span>
+              <div>
+                <b>{name}</b>
+                <small>{text}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
         <div className="new-body">
         <form onSubmit={submit}>
           <section className="card">

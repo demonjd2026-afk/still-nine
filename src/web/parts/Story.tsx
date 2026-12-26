@@ -20,7 +20,7 @@ export function storyText(view: RoomView): string {
     return `${replies} have replied, but ${bits.join(' and ')}.`;
   }
   if (replies) return left ? `Everyone who replied has it right. ${left} still silent.` : 'Everyone has the new plan.';
-  return 'The message is out. Waiting for the first reply.';
+  return view.mode === 'live' ? 'Now send each person their link. The agent takes over as they reply.' : 'The message is out. Waiting for the first reply.';
 }
 
 /** Where this run has got to, in one line and a few steps. Everything here is read from the run itself. */

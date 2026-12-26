@@ -163,6 +163,11 @@ describe('the agent loop', () => {
     const run = await decide(s, null);
     expect(run.decisions.map((d) => d.person).sort()).toEqual(['p1', 'p2']);
   });
+  it('asks a second person when the model traces only one', async () => {
+    const holders = ['Rohan Nair', 'Meera Pillai', 'Kabir Singh'].map((n, i) => said(person(`p${i}`, n), 'other', 'new', '9:30'));
+    const run = await decide(situation(holders), new ScriptedModel([{ actions: [{ tool: 'trace', person: 'p0', why: 'source' }], done: true }]));
+    expect(run.decisions.map((d) => `${d.by} ${d.tool} ${d.person}`)).toEqual(['model trace p0', 'rules trace p1']);
+  });
   it('stops a model that loops', async () => {
     const m = new ScriptedModel(Array(20).fill({ actions: [{ tool: 'call', person: 'p1', why: 'again' }] }));
     await decide(s, m);

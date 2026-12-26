@@ -9,6 +9,7 @@ import { Header } from '../parts/Frame.tsx';
 import { PersonPanel } from '../parts/PersonPanel.tsx';
 import { Story } from '../parts/Story.tsx';
 import { SideTabs } from '../parts/SideTabs.tsx';
+import { Section } from '../parts/Section.tsx';
 import { CopyButton, Qr, whatsApp } from '../parts/Share.tsx';
 import { guestOf, useDemo } from '../demo.ts';
 import { demoClock } from '../sky.ts';
@@ -76,6 +77,31 @@ function Approve({ view, room }: { view: RoomView; room: RoomRef }) {
       </button>
       {start.error && <p className="error">{start.error}</p>}
     </div>
+  );
+}
+
+/** In a real run the first job is yours: everyone needs their own link. The list shrinks as people answer. */
+function SendLinks({ view, tokens, onPick }: { view: RoomView; tokens: Record<string, string>; onPick: (id: string) => void }) {
+  const left = view.people.filter((p) => tokens[p.id] && !p.telegram && !p.thread.some((m) => m.from === 'person'));
+  if (view.mode !== 'live' || view.phase !== 'running' || !left.length) return null;
+  const text = (p: PersonView) => `${view.announcement}\n\nReply here: ${replyHref(view.id, tokens[p.id]!)}`;
+  return (
+    <Section title="Send these links" icon="send" count={left.length} tone="warn">
+      <p>Each person has their own. They drop off this list when they reply, and the agent takes over.</p>
+      <ul className="send-list">
+        {left.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="link" onClick={() => onPick(p.id)}>
+              {p.name}
+            </button>
+            <a className="button" href={whatsApp(text(p))} target="_blank" rel="noreferrer" aria-label={`Send ${p.name} their link on WhatsApp`}>
+              WhatsApp
+            </a>
+            <CopyButton text={text(p)} label="Copy" />
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -232,7 +258,7 @@ export function RoomPage() {
                 onReached={() => reached(person.id)}
               />
             ) : (
-              <SideTabs view={view} onPick={setPicked} onReached={reached} />
+              <SideTabs view={view} onPick={setPicked} onReached={reached} first={<SendLinks view={view} tokens={tokens} onPick={setPicked} />} />
             )}
           </div>
         </main>
