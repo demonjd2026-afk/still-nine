@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" font-family="Atkinson Hyperlegible Next, DejaVu Sans, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#3c5166"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8434b"/></marker>
+<style>
+.lane{fill:#fff;stroke:#c9d5cc;stroke-width:1.5}
+.box{fill:#f7faf6;stroke:#b9c8bd;stroke-width:1.5}
+.h{font-weight:700;font-size:25px;fill:#14243a}
+.t{font-weight:700;font-size:20px;fill:#14243a}
+.s{font-size:16.5px;fill:#40525f}
+.f{fill:none;stroke:#3c5166;stroke-width:2.4;marker-end:url(#a)}
+.b{fill:none;stroke:#a8434b;stroke-width:2.4;stroke-dasharray:7 6;marker-end:url(#r)}
+.l{font-size:16px;fill:#22384c;font-weight:600}
+</style></defs>
+<rect width="1600" height="1060" fill="#e3ebe4"/>
+<text x="40" y="58" font-size="36" font-weight="800" fill="#14243a">Still Nine</text>
+<text x="222" y="58" font-size="21" fill="#40525f">Two models read and choose. Code decides what is true and what may be sent.</text>
+
+<rect class="lane" x="40" y="90" width="300" height="800" rx="12"/><rect x="40" y="90" width="300" height="9" fill="#2f7fa8"/>
+<text class="h" x="62" y="136">People</text>
+<g transform="translate(62 160)"><rect class="box" width="256" height="132" rx="8"/><rect width="256" height="6" fill="#2f7fa8"/><text class="t" x="16" y="38">Organiser's page</text><text class="s" x="16" y="66">React, 3D hero, live view</text><text class="s" x="16" y="89">approves the first message</text><text class="s" x="16" y="112">makes the phone calls</text></g>
+<g transform="translate(62 420)"><rect class="box" width="256" height="110" rx="8"/><rect width="256" height="6" fill="#2f7fa8"/><text class="t" x="16" y="38">Private reply page</text><text class="s" x="16" y="66">signed link, no account</text><text class="s" x="16" y="89">secret stays after the #</text></g>
+<g transform="translate(62 570)"><rect class="box" width="256" height="110" rx="8"/><rect width="256" height="6" fill="#2f7fa8"/><text class="t" x="16" y="38">Telegram Bot API</text><text class="s" x="16" y="66">messages out, webhook in</text><text class="s" x="16" y="89">optional</text></g>
+<g transform="translate(62 720)"><rect class="box" width="256" height="132" rx="8" stroke-dasharray="6 5"/><rect width="256" height="6" fill="#8a97a0"/><text class="t" x="16" y="38">Demo cast</text><text class="s" x="16" y="66">30 invented people with</text><text class="s" x="16" y="89">scripted replies. Everything</text><text class="s" x="16" y="112">after a reply is the real path</text></g>
+
+<rect class="lane" x="430" y="90" width="230" height="800" rx="12"/><rect x="430" y="90" width="230" height="9" fill="#6d5aa8"/>
+<text class="h" x="450" y="136">Worker</text>
+<g transform="translate(450 160)"><rect class="box" width="190" height="155" rx="8"/><rect width="190" height="6" fill="#6d5aa8"/><text class="t" x="14" y="38">API</text><text class="s" x="14" y="66">checks every body</text><text class="s" x="14" y="89">same-origin only</text><text class="s" x="14" y="112">strict page policy</text><text class="s" x="14" y="135">webhook secret</text></g>
+<g transform="translate(450 560)"><rect class="box" width="190" height="178" rx="8"/><rect width="190" height="6" fill="#6d5aa8"/><text class="t" x="14" y="38">Meter</text><text class="s" x="14" y="66">one per site</text><text class="s" x="14" y="89">visitor limits</text><text class="s" x="14" y="112">daily model budget</text><text class="s" x="14" y="135">reading cache</text><text class="s" x="14" y="158">Telegram chats</text></g>
+
+<rect class="lane" x="750" y="90" width="560" height="800" rx="12"/><rect x="750" y="90" width="560" height="9" fill="#7c2f35"/>
+<text class="h" x="772" y="136">Room: one durable object per change</text>
+<g transform="translate(772 160)"><rect class="box" width="516" height="74" rx="8"/><rect width="516" height="6" fill="#7c2f35"/><text class="t" x="16" y="34">Alarm clock</text><text class="s" x="16" y="58">wakes the agent with no browser open, deletes the room after a day</text></g>
+<g transform="translate(772 268)"><rect class="box" width="240" height="110" rx="8"/><rect width="240" height="6" fill="#2f8a6b"/><text class="t" x="14" y="36">1  Check the reading</text><text class="s" x="14" y="63">quote must be in the reply,</text><text class="s" x="14" y="86">value must be in the quote</text></g>
+<g transform="translate(1048 268)"><rect class="box" width="240" height="110" rx="8"/><rect width="240" height="6" fill="#2f8a6b"/><text class="t" x="14" y="36">2  Belief ledger</text><text class="s" x="14" y="63">new, old, other or unknown</text><text class="s" x="14" y="86">for each person and detail</text></g>
+<g transform="translate(1048 424)"><rect class="box" width="240" height="110" rx="8"/><rect width="240" height="6" fill="#2f8a6b"/><text class="t" x="14" y="36">3  Rumour tracing</text><text class="s" x="14" y="63">shared wrong values, and</text><text class="s" x="14" y="86">who they started with</text></g>
+<g transform="translate(772 424)"><rect class="box" width="240" height="110" rx="8"/><rect width="240" height="6" fill="#2f8a6b"/><text class="t" x="14" y="36">4  Situation report</text><text class="s" x="14" y="63">codes and numbers only,</text><text class="s" x="14" y="86">no names, nobody's words</text></g>
+<g transform="translate(772 600)"><rect class="box" width="516" height="96" rx="8"/><rect width="516" height="6" fill="#2f8a6b"/><text class="t" x="14" y="36">5  Rule check on every action and every message</text><text class="s" x="14" y="61">try limits, call budget, source first, no leading questions, no links</text><text class="s" x="14" y="82">if the model fails, built-in rules choose instead</text></g>
+<g transform="translate(772 760)"><rect class="box" width="240" height="104" rx="8"/><rect width="240" height="6" fill="#7c2f35"/><text class="t" x="14" y="36">6  Outbox</text><text class="s" x="14" y="62">each message stored once,</text><text class="s" x="14" y="84">then delivered</text></g>
+<g transform="translate(1048 760)"><rect class="box" width="240" height="104" rx="8"/><rect width="240" height="6" fill="#7c2f35"/><text class="t" x="14" y="36">Call list</text><text class="s" x="14" y="62">three tries, then a person</text><text class="s" x="14" y="84">takes over</text></g>
+
+<rect class="lane" x="1370" y="90" width="190" height="800" rx="12"/><rect x="1370" y="90" width="190" height="9" fill="#e08a1c"/>
+<text class="h" x="1388" y="136">Workers AI</text>
+<g transform="translate(1384 268)"><rect class="box" width="162" height="132" rx="8"/><rect width="162" height="6" fill="#e08a1c"/><text class="t" x="12" y="36">Reader</text><text class="s" x="12" y="63">one reply at a</text><text class="s" x="12" y="86">time, no tools,</text><text class="s" x="12" y="109">copies quotes</text></g>
+<g transform="translate(1384 560)"><rect class="box" width="162" height="155" rx="8"/><rect width="162" height="6" fill="#e08a1c"/><text class="t" x="12" y="36">Operator</text><text class="s" x="12" y="63">picks tools, up</text><text class="s" x="12" y="86">to three turns,</text><text class="s" x="12" y="109">sees results and</text><text class="s" x="12" y="132">refusals</text></g>
+
+<path class="f" d="M318 212H446"/><text class="l" x="348" y="202">change</text>
+<path class="f" d="M318 475H380V290H446"/><text class="l" x="336" y="466">reply</text>
+<path class="f" d="M318 625H400V303H446"/>
+<path class="f" d="M640 215H768"/><text class="l" x="666" y="205">replies</text>
+<path class="f" d="M545 315V556"/><text class="l" x="553" y="440">limits</text>
+<path class="f" d="M892 864V950H18V625H58"/><path class="f" d="M18 475H58"/><path d="M18 625V475" fill="none" stroke="#3c5166" stroke-width="2.4"/><text class="l" x="190" y="940">asks, corrections and traces go back to people, on their page or in Telegram</text>
+<path class="f" d="M1012 323H1044"/><path class="f" d="M1168 378V420"/><path class="f" d="M1048 479H1016"/>
+<path class="f" d="M892 534V566H1340V605H1380"/><text class="l" x="905" y="558">report</text>
+<path class="f" d="M1384 665H1292"/><text class="l" x="1313" y="655">actions</text>
+<path class="b" d="M1288 685H1340V700H1380"/><text class="l" x="1313" y="736" style="fill:#8c2f38">refused</text>
+<path class="f" d="M892 696V756"/><path class="f" d="M1168 696V756"/>
+<path class="f" d="M1288 197H1340V285H1380"/><text class="l" x="1318" y="188">a reply</text><path class="f" d="M1384 350H1330V400H892V382"/><text class="l" x="908" y="417">what it says, with quotes</text>
+
+<g transform="translate(40 1000)"><rect width="1520" height="44" rx="8" fill="#fff" stroke="#c9d5cc"/>
+<rect x="18" y="14" width="22" height="16" fill="#2f8a6b"/><text class="s" x="48" y="28">code that decides</text>
+<rect x="212" y="14" width="22" height="16" fill="#e08a1c"/><text class="s" x="242" y="28">language model</text>
+<rect x="392" y="14" width="22" height="16" fill="#7c2f35"/><text class="s" x="422" y="28">durable state and timing</text>
+<rect x="630" y="14" width="22" height="16" fill="#6d5aa8"/><text class="s" x="660" y="28">edge and limits</text>
+<rect x="808" y="14" width="22" height="16" fill="#2f7fa8"/><text class="s" x="838" y="28">people and channels</text>
+<path class="f" d="M1012 22h50"/><text class="s" x="1074" y="28">data</text>
+<path class="b" d="M1140 22h50"/><text class="s" x="1202" y="28">refusal sent back to the model</text></g>
+</svg>
