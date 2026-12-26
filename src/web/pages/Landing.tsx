@@ -1,48 +1,16 @@
-import { useCallback, useState } from 'react';
+import { motion } from 'motion/react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Claim } from '../../core/types.ts';
 import { interpret } from '../../core/interpret.ts';
 import { DEMO_PLAN } from '../../demo/cast.ts';
-import { api, roomHref } from '../api.ts';
-import { useAction } from '../hooks.ts';
-import { FogGlass } from '../parts/FogGlass.tsx';
+import { useDemo } from '../demo.ts';
+import { reducedMotion } from '../hooks.ts';
+import { Link } from '../router.tsx';
 import { Footer, Header } from '../parts/Frame.tsx';
+import { HeroReel } from '../parts/HeroReel.tsx';
+import { Icon } from '../parts/Icon.tsx';
 
-function useDemo() {
-  return useAction(async () => location.assign(roomHref(await api.demo())));
-}
-
-/** Morning at Block C, seen through the glass once you wipe it. */
-function Morning() {
-  return (
-    <div className="morning">
-      <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="m-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4f93c4" />
-            <stop offset=".6" stopColor="#a8d3dc" />
-            <stop offset="1" stopColor="#f6e2b8" />
-          </linearGradient>
-        </defs>
-        <rect width="1200" height="700" fill="url(#m-sky)" />
-        <circle cx="955" cy="215" r="62" fill="#fff3cf" />
-        <path d="M0 520c160-70 300-60 460-20s330 30 740-40v240H0z" fill="#6f9c86" />
-        <path d="M110 330h980v370H110z" fill="#b9cbb0" />
-        <path d="M90 300h1020v34H90z" fill="#8fa88d" />
-        {Array.from({ length: 9 }, (_, i) => (
-          <g key={i} transform={`translate(${150 + i * 104} 0)`}>
-            <path d="M0 470v-60a30 30 0 0 1 60 0v60z" fill="#f4fbf6" />
-            <path d="M0 640v-60a30 30 0 0 1 60 0v60z" fill="#f4fbf6" />
-            <path d="M30 380v90M0 425h60M30 550v90M0 595h60" stroke="#7c2f35" strokeWidth="5" />
-          </g>
-        ))}
-      </svg>
-      <p>
-        <span>8:30</span>
-        <small>Block C</small>
-      </p>
-    </div>
-  );
-}
+const Campus = lazy(() => import('../three/Campus.tsx'));
 
 const SAMPLES: { reply: string; claims: Claim[]; verdict: string; why: string }[] = [
   { reply: 'ok 👍', claims: [], verdict: 'Not proven', why: 'It shows the message arrived. It says nothing about what they believe, so the agent asks an open question.' },
@@ -122,80 +90,131 @@ function RumourFigure() {
   );
 }
 
+const LOOP = [
+  ['Read', 'What did they actually say?', 'eye'],
+  ['Check', 'Is that quote really in the reply?', 'shield'],
+  ['Decide', 'Who needs help most, and what kind?', 'layers'],
+  ['Act', 'Write, trace, or hand over', 'route'],
+  ['Wait', 'Wake up, look again, re-plan', 'moon'],
+] as const;
+
+/** The agent's cycle, with a light that travels it. */
+function Loop() {
+  return (
+    <ol className="loop">
+      {LOOP.map(([name, text, icon], i) => (
+        <motion.li key={name} initial={{ opacity: 0.35 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.6 }} transition={{ delay: i * 0.18 }}>
+          <span className="loop-icon" style={{ animationDelay: `${i * 0.9}s` }}>
+            <Icon name={icon} size={26} />
+          </span>
+          <b>{name}</b>
+          <span>{text}</span>
+        </motion.li>
+      ))}
+    </ol>
+  );
+}
+
+const STOPS = [
+  ['check', 'You approve the first message', 'Until then, nothing leaves.'],
+  ['pen', 'Only you can change the plan', 'If someone says “it’s back to 9 now”, you are told and the agent carries on.'],
+  ['phone', 'Three tries, then it hands over', 'You get a short call list with a reason beside each name.'],
+  ['shield', 'No model, no confirmations', 'If the AI fails, rules can spot a wrong time. They never mark anyone as done.'],
+] as const;
+
+function canDraw3d(): boolean {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+function Hero() {
+  const demo = useDemo();
+  const progress = useRef(0);
+  const box = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(true);
+  const [draw] = useState(canDraw3d);
+  const onStep = useCallback((share: number) => {
+    progress.current = share;
+  }, []);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => setActive(e!.isIntersecting));
+    seen.observe(box.current!);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <section className="hero" ref={box}>
+      <div className="hero-sky" aria-hidden="true">
+        {draw && (
+          <Suspense fallback={null}>
+            <Campus share={progress} active={active} calm={reducedMotion()} />
+          </Suspense>
+        )}
+      </div>
+      <div className="hero-words">
+        <h1>Everyone said ok. Someone is still coming at nine.</h1>
+        <p>When a plan changes, this AI agent finds the people who still believe the old one, and keeps working until each of them has it right.</p>
+        <div className="row">
+          <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
+            <Icon name="building" /> {demo.busy ? 'Opening the building' : 'Watch it work on 30 people'}
+          </button>
+          <Link className="button button-big button-glass" href="/new">
+            Use it for your own change
+          </Link>
+        </div>
+        {demo.error && <p className="error">{demo.error}</p>}
+      </div>
+      <HeroReel onStep={onStep} />
+    </section>
+  );
+}
+
 export function Landing() {
   const demo = useDemo();
-  const [wiped, setWiped] = useState(false);
-  const onWiped = useCallback(() => setWiped(true), []);
   return (
     <>
-      <Header over />
+      <Header />
       <main>
-        <section className="hero">
-          <div className="hero-window">
-            <Morning />
-            <FogGlass writing="9:00" onWiped={onWiped} />
-            <div className="hero-bars" aria-hidden="true" />
-            {!wiped && <p className="hero-hint" aria-hidden="true">Wipe the glass</p>}
-          </div>
-          <div className="hero-words">
-            <h1>Everyone said ok. Someone is still coming at nine.</h1>
-            <p>When a plan changes, Still Nine finds the people who still believe the old one, and keeps working until each of them has the new one.</p>
-            <div className="row">
-              <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
-                {demo.busy ? 'Opening the building' : 'Watch it work on 30 people'}
-              </button>
-              <a className="button button-big button-glass" href="/new">
-                Use it for your own change
-              </a>
-            </div>
-            {demo.error && <p className="error">{demo.error}</p>}
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="band-words">
+        <Hero />
+        <div className="panes">
+          <section className="pane pane-7">
             <h2>A reply is not proof</h2>
-            <p>
-              An exam moves from 9:00 in Block A to 8:30 in Block C. Pick a reply to see what it really tells you. The check on the right is the same code that runs on the server.
-            </p>
-          </div>
-          <Judge />
-        </section>
-
-        <section className="band band-flip">
-          <RumourFigure />
-          <div className="band-words">
-            <h2>It looks for where a mistake began</h2>
-            <p>Five people say 9:30. Nobody ever announced 9:30. Correcting them one by one treats the symptom, so the agent asks where they heard it, follows the answers back to one person, and puts that person right first.</p>
-            <p>In the demo, one message to Rohan is enough for the other four to be told by him.</p>
-          </div>
-        </section>
-
-        <section className="band band-stops">
-          <h2>Where it stops</h2>
-          <ul>
-            <li>
-              <b>You approve the first message.</b> Until then, nothing leaves.
-            </li>
-            <li>
-              <b>Only you can change the plan.</b> If someone writes “it’s back to 9 now”, you are told, and the agent carries on with the plan you gave it.
-            </li>
-            <li>
-              <b>Three follow-ups, then it hands over.</b> You get a short list of people to call, with the reason beside each name.
-            </li>
-            <li>
-              <b>If the model fails, nobody is confirmed.</b> Rules take over. They can spot a wrong time, but they can’t mark anyone as having the new plan.
-            </li>
-          </ul>
-        </section>
-
-        <section className="closing">
-          <h2>The night before the exam, in four minutes</h2>
-          <p>Thirty invented people, one real agent. Join as the thirty-first and try to fool it.</p>
-          <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
-            {demo.busy ? 'Opening the building' : 'Start the demo'}
-          </button>
-        </section>
+            <p>An exam moves from 9:00 in Block A to 8:30 in Block C. Pick a reply to see what it really tells you.</p>
+            <Judge />
+          </section>
+          <section className="pane pane-5 pane-tint">
+            <h2>It finds where a mistake began</h2>
+            <p>Five people say 9:30, and nobody announced 9:30. The agent asks where they heard it, follows the answers to one person, and puts that person right first.</p>
+            <RumourFigure />
+          </section>
+          <section className="pane pane-12 pane-night">
+            <h2>It keeps going until everyone is right</h2>
+            <Loop />
+          </section>
+          {STOPS.map(([icon, name, text]) => (
+            <section className="pane pane-3 pane-stop" key={name}>
+              <Icon name={icon} size={30} />
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </section>
+          ))}
+          <section className="pane pane-6 pane-tint pane-cta">
+            <h2>Use it on a real change</h2>
+            <p>Exams, interviews, shifts, class moves. Paste the message, add up to 40 names, and send each person a private link. They need no account.</p>
+            <Link className="button button-big" href="/new">
+              <Icon name="pen" /> Set up your change
+            </Link>
+          </section>
+          <section className="pane pane-6 pane-dusk pane-cta">
+            <h2>Try to fool it</h2>
+            <p>Join the demo as the thirty-first person and write anything you like. It has thirty invented people and one real agent.</p>
+            <button type="button" className="button button-big" onClick={() => demo.go()} disabled={demo.busy}>
+              <Icon name="building" /> {demo.busy ? 'Opening the building' : 'Start the demo'}
+            </button>
+          </section>
+        </div>
       </main>
       <Footer />
     </>

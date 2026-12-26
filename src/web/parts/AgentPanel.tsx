@@ -3,6 +3,7 @@ import { plural } from '../words.ts';
 
 const NOTE: Record<EventView['kind'], string> = {
   start: 'Start',
+  connect: 'Connected',
   read: 'Read',
   thought: 'Thinking',
   act: 'Did',
@@ -27,13 +28,10 @@ export function AgentPanel({ view, onPick }: { view: RoomView; onPick: (id: stri
   const latest = view.phase === 'running' ? view.events.findLast((e) => e.kind === 'thought') : undefined;
   const events = view.events.filter((e) => e !== latest).reverse();
   return (
-    <section className="panel" aria-labelledby="agent-title">
-      <div className="panel-head">
-        <h2 id="agent-title">The agent</h2>
-        <p className="now" data-busy={view.thinking || undefined} role="status">
-          {now(view)}
-        </p>
-      </div>
+    <section className="agent">
+      <p className="now" data-busy={view.phase === 'running' || undefined} role="status">
+        {now(view)}
+      </p>
       {view.modelDown && (
         <p className="notice">
           The language model is not answering ({view.modelDown}). Built-in rules are running instead. They can spot a wrong time, but they never mark anyone as having the new plan.

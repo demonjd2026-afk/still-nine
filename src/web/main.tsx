@@ -1,7 +1,10 @@
 import '@fontsource-variable/bricolage-grotesque/standard.css';
 import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
-import './styles.css';
-import { StrictMode, useEffect, useState } from 'react';
+import './styles/base.css';
+import './styles/frame.css';
+import './styles/landing.css';
+import './styles/side.css';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HowPage } from './pages/HowPage.tsx';
 import { Landing } from './pages/Landing.tsx';
@@ -9,6 +12,7 @@ import { NewPage } from './pages/NewPage.tsx';
 import { ReplyPage } from './pages/ReplyPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 import { Header } from './parts/Frame.tsx';
+import { useRoute } from './router.tsx';
 
 const PAGES: Record<string, { page: () => React.ReactNode; title: string }> = {
   '/': { page: Landing, title: 'Still Nine: who still believes the old plan?' },
@@ -33,19 +37,15 @@ function Missing() {
 }
 
 function App() {
-  // Room links differ only after the #, so a change there has to rebuild the page.
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const on = () => setHash(location.hash);
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
-  }, []);
-  const route = PAGES[location.pathname.replace(/\/$/, '') || '/'];
+  const at = useRoute();
+  const path = at.split('#')[0]!.replace(/\/$/, '') || '/';
+  const route = PAGES[path];
   const Page = route?.page ?? Missing;
   useEffect(() => {
     document.title = route?.title ?? 'Not found | Still Nine';
   }, [route]);
-  return <Page key={hash} />;
+  // A room or reply link is identified by its hash, so a new one starts the page afresh.
+  return <Page key={path === '/room' || path === '/reply' ? at : path} />;
 }
 
 createRoot(document.getElementById('root')!).render(

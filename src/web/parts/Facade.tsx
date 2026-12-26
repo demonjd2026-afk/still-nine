@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { motion, useSpring, useTransform } from 'motion/react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { PersonView, RoomView } from '../../shared/view.ts';
 import { firstName, onTheGlass, STATUS } from '../words.ts';
 import { skyAt } from '../sky.ts';
+import { reducedMotion } from '../hooks.ts';
 import { Icon } from './Icon.tsx';
 
 const FIGURES = [
@@ -57,11 +59,18 @@ function Wires({ view, wall }: { view: RoomView; wall: React.RefObject<HTMLDivEl
   const signature = JSON.stringify(view.strays);
   useLayoutEffect(() => {
     const draw = () => {
-      const box = wall.current?.getBoundingClientRect();
-      if (!box) return;
+      if (!wall.current) return;
+      // Layout offsets, not screen positions: the building tilts, and its own coordinates do not.
       const at = (id: string) => {
-        const r = wall.current!.querySelector(`#w-${id} .win-frame`)?.getBoundingClientRect();
-        return r && { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height * 0.2 };
+        const f = wall.current!.querySelector<HTMLElement>(`#w-${id} .win-frame`);
+        if (!f) return null;
+        let x = f.offsetWidth / 2;
+        let y = f.offsetHeight * 0.2;
+        for (let el: HTMLElement | null = f; el && el !== wall.current; el = el.offsetParent as HTMLElement | null) {
+          x += el.offsetLeft;
+          y += el.offsetTop;
+        }
+        return { x, y };
       };
       setWires(
         view.strays.flatMap((s) => {
@@ -102,12 +111,23 @@ export function Facade({ view, progress, picked, onPick }: { view: RoomView; pro
   const wall = useRef<HTMLDivElement>(null);
   const sky = skyAt(progress);
   const n = view.people.length;
-  const columns = n <= 4 ? n : n <= 9 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 6;
+  const wide = n <= 4 ? n : n <= 9 ? 3 : n <= 15 ? 5 : n <= 24 ? 6 : 8;
+  const narrow = Math.min(wide, 6);
+  const px = useSpring(0, { stiffness: 90, damping: 18 });
+  const py = useSpring(0, { stiffness: 90, damping: 18 });
+  const rotateY = useTransform(px, [-1, 1], [5, -5]);
+  const rotateX = useTransform(py, [-1, 1], [-2.5, 2.5]);
+  const tilt = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || reducedMotion()) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    px.set(((e.clientX - box.left) / box.width) * 2 - 1);
+    py.set(((e.clientY - box.top) / box.height) * 2 - 1);
+  };
   const place = view.facts.find((f) => f.kind === 'text');
   return (
-    <div className="scene" style={{ background: sky.background, '--wall': sky.wall, '--stars': sky.stars, '--columns': columns, '--rows': Math.ceil(n / columns) } as CSSProperties}>
+    <div className="scene" style={{ background: sky.background, '--wall': sky.wall, '--stars': sky.stars, '--wide': wide, '--narrow': narrow, '--rows': Math.ceil(n / wide) } as CSSProperties} onPointerMove={tilt} onPointerLeave={() => (px.set(0), py.set(0))}>
       <div className="stars" />
-      <div className="building">
+      <motion.div className="building" style={{ rotateX, rotateY }}>
         <div className="cornice">
           <span>{view.mode === 'demo' ? 'Hostel 4' : view.title}</span>
         </div>
@@ -118,7 +138,7 @@ export function Facade({ view, progress, picked, onPick }: { view: RoomView; pro
           <Wires view={view} wall={wall} />
         </div>
         <div className="plinth" />
-      </div>
+      </motion.div>
       <span className="sr-only">{place ? `${place.label}: ${place.newValue}` : ''}</span>
     </div>
   );

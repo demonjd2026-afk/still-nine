@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, roomHref } from '../api.ts';
 import { useAction } from '../hooks.ts';
+import { go } from '../router.tsx';
 import { Footer, Header } from '../parts/Frame.tsx';
 import { toFact } from '../../core/drafter.ts';
 import { announcement } from '../../core/messages.ts';
@@ -47,7 +48,7 @@ export function NewPage() {
     }
   });
   const create = useAction(async () => {
-    location.assign(roomHref(await api.create({ title, facts: rows, callBudget: calls, minutes, people: list })));
+    go(roomHref(await api.create({ title, facts: rows, callBudget: calls, minutes, people: list })));
   });
   const edit = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const complete = title.trim() !== '' && rows.length > 0 && rows.every((r) => r.label.trim() && r.oldValue.trim() && r.newValue.trim());

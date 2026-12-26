@@ -56,6 +56,9 @@ export const api = {
 export const roomHref = (r: RoomRef) => `/room#${r.id}.${r.key}`;
 export const replyHref = (room: string, token: string) => `${location.origin}/reply#${room}.${token}`;
 
+/** Opens the bot with the private token already filled in. Both parts have a fixed length, so they need no separator. */
+export const telegramHref = (bot: string, room: string, token: string) => `https://t.me/${bot}?start=${room}${token}`;
+
 export function fromHash(): [string, string] | null {
   const m = /^#([\w-]+)\.([\w-]+)$/.exec(location.hash);
   return m ? [m[1]!, m[2]!] : null;

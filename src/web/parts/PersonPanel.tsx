@@ -27,6 +27,7 @@ function Bubble({ m, p }: { m: MessageView; p: PersonView }) {
     m.from === 'agent' && m.tool ? TOOL[m.tool] : '',
     m.ownWords ? "in the agent's own words" : '',
     m.readBy === 'rules' ? 'read by rules, not the model' : '',
+    m.via === 'telegram' ? 'sent on Telegram' : m.via === 'failed' ? 'Telegram refused it' : '',
   ].filter(Boolean).join(', ');
   return (
     <li className="bubble" data-from={m.from}>

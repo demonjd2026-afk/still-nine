@@ -1,12 +1,14 @@
+import NumberFlow from '@number-flow/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { PersonView, RoomView } from '../../shared/view.ts';
-import { api, fromHash, replyHref, roomHref, type RoomRef } from '../api.ts';
+import { api, fromHash, replyHref, telegramHref, type RoomRef } from '../api.ts';
 import { useAction, useNow, useRoom } from '../hooks.ts';
-import { AgentPanel } from '../parts/AgentPanel.tsx';
 import { Facade } from '../parts/Facade.tsx';
 import { Header } from '../parts/Frame.tsx';
 import { PersonPanel } from '../parts/PersonPanel.tsx';
+import { SideTabs } from '../parts/SideTabs.tsx';
 import { CopyButton, Qr, whatsApp } from '../parts/Share.tsx';
+import { useDemo } from '../demo.ts';
 import { demoClock } from '../sky.ts';
 import { ORDER, plural, STATUS } from '../words.ts';
 
@@ -23,7 +25,7 @@ function Tally({ people }: { people: PersonView[] }) {
     <ul className="tally">
       {rows.map(({ s, n }) => (
         <li key={s} data-status={s} title={STATUS[s].means}>
-          <strong>{n}</strong> {STATUS[s].count}
+          <NumberFlow value={n} /> {STATUS[s].count}
         </li>
       ))}
     </ul>
@@ -36,9 +38,7 @@ function Outcome({ view }: { view: RoomView }) {
   const calls = view.people.filter((p) => p.status === 'handed' && !p.reached);
   const replied = view.people.filter((p) => p.thread[1]?.from === 'person');
   const unproven = replied.filter((p) => p.tries > 0 || p.status !== 'current' || p.thread.filter((m) => m.from === 'person').length > 1);
-  const again = useAction(async () => {
-    location.assign(roomHref(await api.demo()));
-  });
+  const again = useDemo();
   return (
     <div className="outcome" role="status">
       <h2>
@@ -80,15 +80,28 @@ function Approve({ view, room }: { view: RoomView; room: RoomRef }) {
 function PersonLink({ view, p, token }: { view: RoomView; p: PersonView; token: string | undefined }) {
   if (!token || view.phase === 'draft') return null;
   const href = replyHref(view.id, token);
+  if (p.telegram) return <p className="notice">They are connected on Telegram. The agent writes to them there by itself.</p>;
+  const telegram = view.telegramBot && telegramHref(view.telegramBot, view.id, token);
   const latest = [...p.thread].reverse().find((m) => m.from === 'agent')?.text ?? view.announcement;
   return (
     <div className="deliver">
-      <p>{view.mode === 'demo' ? 'Open this link on your phone and answer as this person.' : 'Their private link. Send it again whenever the agent writes to them.'}</p>
-      {view.mode === 'demo' && <Qr text={href} />}
+      <p>
+        {view.mode === 'demo'
+          ? `Scan this and answer as this person${telegram ? ', in Telegram' : ' on your phone'}.`
+          : telegram
+            ? 'Send them this once. If they choose Telegram, the agent reaches them by itself after that.'
+            : 'Their private link. Send it again whenever the agent writes to them.'}
+      </p>
+      {view.mode === 'demo' && <Qr text={telegram || href} />}
       <div className="row">
         {view.mode === 'live' && (
-          <a className="button" href={whatsApp(`${latest}\n\nReply here: ${href}`)} target="_blank" rel="noreferrer">
+          <a className="button" href={whatsApp(`${latest}\n\nReply here: ${href}${telegram ? `\nOr in Telegram: ${telegram}` : ''}`)} target="_blank" rel="noreferrer">
             Send on WhatsApp
+          </a>
+        )}
+        {telegram && (
+          <a className="button" href={telegram} target="_blank" rel="noreferrer">
+            Open in Telegram
           </a>
         )}
         <CopyButton text={href} label="Copy link" />
@@ -186,7 +199,7 @@ export function RoomPage() {
             {person ? (
               <PersonPanel view={view} p={person} link={<PersonLink view={view} p={person} token={tokens[person.id]} />} onClose={() => setPicked(null)} onReached={() => void api.reached(room, person.id).catch(() => {})} />
             ) : (
-              <AgentPanel view={view} onPick={setPicked} />
+              <SideTabs view={view} onPick={setPicked} />
             )}
           </div>
         </main>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { RecipientView } from '../../shared/view.ts';
-import { api, fromHash } from '../api.ts';
+import { api, fromHash, telegramHref } from '../api.ts';
 import { useAction } from '../hooks.ts';
 import { Mark } from '../parts/Icon.tsx';
 
@@ -64,6 +64,11 @@ export function ReplyPage() {
           </button>
           {send.error && <p className="error">{send.error}</p>}
         </form>
+      )}
+      {open && view.telegramBot && !view.telegram && (
+        <a className="button button-quiet" href={telegramHref(view.telegramBot, room, token)}>
+          Continue in Telegram
+        </a>
       )}
       {view?.phase === 'done' && <p className="quiet">This is finished, so replies are closed.</p>}
       <p className="fine">An AI agent reads what you write to check that you have the right plan. The organiser can see it too. It is deleted within a day.</p>

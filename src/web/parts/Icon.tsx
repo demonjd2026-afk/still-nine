@@ -6,6 +6,15 @@ const PATHS = {
   check: 'm5 12.5 4.5 4.5L19 7.5',
   copy: 'M9 9h10v11H9zM5 15V4h10',
   flag: 'M6 21V4m0 1h11l-2.5 4L17 13H6',
+  home: 'M4 11 12 4l8 7v9h-5v-5a3 3 0 0 0-6 0v5H4z',
+  building: 'M5 21V5h14v16M3 21h18M9 9h1.5M13.5 9H15M9 13h1.5M13.5 13H15M10.5 21v-3.5h3V21',
+  pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  layers: 'm12 4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4',
+  code: 'm8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12',
+  eye: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z',
+  shield: 'M12 3.5 19 6v6c0 4-3 7-7 8.5C8 19 5 16 5 12V6z',
+  route: 'M6 6.5a2 2 0 1 0 0-.010M18 18.5a2 2 0 1 0 0-.010M8 6h6a3.5 3.5 0 0 1 0 7h-4a3 3 0 0 0 0 6h6',
+  people: 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11ZM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.5 14.5c2.2.7 3.5 2.7 3.5 5.5',
 } as const;
 
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
@@ -16,13 +25,14 @@ export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: num
   );
 }
 
-/** Two windows, one still amber. */
-export function Mark({ size = 28 }: { size?: number }) {
+/** Two windows. The amber one catches up with the other when you point at it. */
+export function Mark({ size = 34 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="6" fill="#1d3150" />
-      <path d="M6 13a4.5 4.5 0 0 1 9 0v13H6z" fill="#f0a23a" />
-      <path d="M17 13a4.5 4.5 0 0 1 9 0v13h-9z" fill="#e6f3ee" />
+    <svg className="mark" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      <rect className="mark-wall" width="40" height="40" rx="9" />
+      <path className="mark-old" d="M7 17a5.5 5.5 0 0 1 11 0v15H7z" />
+      <path className="mark-new" d="M22 17a5.5 5.5 0 0 1 11 0v15H22z" />
+      <path className="mark-hands" d="M12.5 24v-5M12.5 24h-3.6M27.5 24v5M27.5 24l-3-2.5" />
     </svg>
   );
 }

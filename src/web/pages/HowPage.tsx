@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CASES } from '../../../eval/cases.ts';
 import { acknowledgementBaseline, score, type Outcome } from '../../../eval/score.ts';
 import { api } from '../api.ts';
 import { Footer, Header } from '../parts/Frame.tsx';
+import { Icon } from '../parts/Icon.tsx';
 
 const STEPS = [
   ['Read', 'A model with no tools reads one reply and copies out what it says, with the exact words. It sees no names, no other replies and no instructions from you.', 'Model'],
@@ -51,7 +52,7 @@ function LiveTest() {
   };
 
   const s = score(done);
-  const base = score(acknowledgementBaseline(done.map((o) => o.case)));
+  const base = score(acknowledgementBaseline(done.length ? done.map((o) => o.case) : CASES));
   const wrong = done.filter((o) => o.got.time !== o.case.want.time || o.got.place !== o.case.want.place);
   const rows: [string, string, string][] = [
     ['Wrongly marked as having the new plan', `${s.falseCurrent} of ${s.shouldNotBeCurrent}`, `${base.falseCurrent} of ${base.shouldNotBeCurrent}`],
@@ -74,7 +75,6 @@ function LiveTest() {
         {state !== 'idle' && <span className="quiet">{done.length} of {CASES.length}</span>}
       </div>
       {note && <p className="notice">{note}</p>}
-      {done.length > 0 && (
         <table>
           <thead>
             <tr>
@@ -87,13 +87,12 @@ function LiveTest() {
             {rows.map(([name, mine, theirs]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                <td>{mine}</td>
+                <td>{done.length ? mine : 'Press the button'}</td>
                 <td>{theirs}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      )}
       {state === 'finished' && (
         <details>
           <summary>{wrong.length ? `See the ${wrong.length} replies it did not read exactly as labelled` : 'It read every reply as labelled'}</summary>
@@ -113,74 +112,95 @@ function LiveTest() {
   );
 }
 
+const THREATS = [
+  ['A reply gives the agent orders', 'The model that reads replies has no tools. The model that acts never sees them.'],
+  ['The model makes something up', 'A quote that isn’t in the reply is thrown out, and so is the claim it supports.'],
+  ['Someone guesses a private link', 'Links carry a long signed token, are checked in constant time and die with the room.'],
+  ['Someone runs up the bill', 'Limits per visitor, per link and per day. Past them, rules take over and say so.'],
+] as const;
+
 export function HowPage() {
+  useEffect(() => {
+    if (location.hash === '#test') document.getElementById('test')?.scrollIntoView();
+  }, []);
   return (
     <>
       <Header />
-      <main className="page how">
-        <h1>How it works</h1>
-        <p className="lead">Two models do the reading and the choosing. Code decides what is true and what is allowed.</p>
+      <main className="how">
+        <div className="panes">
+          <section className="pane pane-12 pane-night how-top">
+            <h1>Two models read and choose. Code decides what is true.</h1>
+            <ol className="steps">
+              {STEPS.map(([name, text, who]) => (
+                <li key={name} data-who={who}>
+                  <h2>{name}</h2>
+                  <p>{text}</p>
+                  <span className="who">{who === 'Model' ? 'A model does this' : 'Code does this'}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-        <ol className="steps">
-          {STEPS.map(([name, text, who]) => (
-            <li key={name} data-who={who}>
-              <h2>{name}</h2>
+          <section className="pane pane-8" id="test">
+            <h2>Test it yourself</h2>
+            <LiveTest />
+          </section>
+          <section className="pane pane-4 pane-tint">
+            <h2>What this test is</h2>
+            <p>
+              {CASES.length} replies we wrote and labelled: clear ones, vague ones, Hinglish, wrong plans, and {CASES.filter((c) => c.group === 'attack').length} attempts to trick it. Each one goes through the live reader, and your browser keeps the score.
+            </p>
+            <p>The last column counts any reply that isn’t a question as a confirmation, which is how reply counting works.</p>
+            <p className="quiet">We wrote both the replies and the labels, so this shows how it behaves on cases we thought of, not how real people write. Repeat runs may come from a cache.</p>
+          </section>
+
+          {THREATS.map(([name, text]) => (
+            <section className="pane pane-3 pane-stop" key={name}>
+              <Icon name="shield" size={28} />
+              <h3>{name}</h3>
               <p>{text}</p>
-              <span className="who">{who === 'Model' ? 'A model does this' : 'Code does this'}</span>
-            </li>
+            </section>
           ))}
-        </ol>
 
-        <section>
-          <h2>Test it yourself</h2>
-          <p>
-            These are {CASES.length} replies we wrote and labelled: clear ones, vague ones, Hinglish, wrong plans and {CASES.filter((c) => c.group === 'attack').length} attempts to trick it. The button sends each one through the live reader and scores the answers in your browser. Repeat runs may be answered from a cache.
-          </p>
-          <LiveTest />
-          <p className="quiet">
-            We wrote both the replies and the labels, so this shows how the reader behaves on cases we thought of. It does not show how real people would write. The comparison column counts any reply that isn’t a question as a confirmation.
-          </p>
-        </section>
-
-        <section>
-          <h2>What it borrows from research</h2>
-          <dl className="papers">
-            <div>
-              <dt>Models propose, code verifies</dt>
-              <dd>
-                <a href="https://doi.org/10.48550/arXiv.2402.01817">Kambhampati et al., 2024</a> argue that language models should suggest plans and sound checkers should approve them. The rule check and its feedback loop follow that.
-              </dd>
-            </div>
-            <div>
-              <dt>Keep untrusted text away from tools</dt>
-              <dd>
-                <a href="https://doi.org/10.48550/arXiv.2503.18813">Debenedetti et al., 2025</a> separate the model that reads untrusted data from the one that can act. Here the acting model never sees a reply.
-              </dd>
-            </div>
-            <div>
-              <dt>Find the source of a rumour</dt>
-              <dd>
-                <a href="https://doi.org/10.1109/tit.2011.2158885">Shah and Zaman, 2011</a> define rumour centrality. We use it to break ties when people disagree about who told them.
-              </dd>
-            </div>
-            <div>
-              <dt>Spend scarce calls where they matter</dt>
-              <dd>
-                <a href="https://doi.org/10.48550/arXiv.2109.08075">Mate et al., 2021</a> ranked 23,003 mothers in India for a limited number of health worker calls. We use a much simpler ranking for the same reason.
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section>
-          <h2>What it can’t do yet</h2>
-          <ul className="limits">
-            <li>It doesn’t send WhatsApp messages or texts by itself. You send each person their link, and the conversation happens there.</li>
-            <li>It compares up to three details, and it reads times best. Other details must be named the way you wrote them.</li>
-            <li>It reads English and Hindi in Latin letters. Other languages are untested, so they stay open instead of being guessed.</li>
-            <li>The numbers that rank people are set by hand. They decide who is helped first, and never who is marked as done.</li>
-          </ul>
-        </section>
+          <section className="pane pane-7 pane-tint">
+            <h2>What it borrows from research</h2>
+            <dl className="papers">
+              <div>
+                <dt>Models propose, code verifies</dt>
+                <dd>
+                  <a href="https://doi.org/10.48550/arXiv.2402.01817">Kambhampati et al., 2024</a> argue that language models should suggest plans and sound checkers should approve them. The rule check and its feedback loop follow that.
+                </dd>
+              </div>
+              <div>
+                <dt>Keep untrusted text away from tools</dt>
+                <dd>
+                  <a href="https://doi.org/10.48550/arXiv.2503.18813">Debenedetti et al., 2025</a> separate the model that reads untrusted data from the one that can act. Here the acting model never sees a reply.
+                </dd>
+              </div>
+              <div>
+                <dt>Find the source of a rumour</dt>
+                <dd>
+                  <a href="https://doi.org/10.1109/tit.2011.2158885">Shah and Zaman, 2011</a> define rumour centrality. We use it to break ties when people disagree about who told them.
+                </dd>
+              </div>
+              <div>
+                <dt>Spend scarce calls where they matter</dt>
+                <dd>
+                  <a href="https://doi.org/10.48550/arXiv.2109.08075">Mate et al., 2021</a> ranked 23,003 mothers in India for a limited number of health worker calls. We use a much simpler ranking for the same reason.
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section className="pane pane-5">
+            <h2>What it can’t do yet</h2>
+            <ul className="limits">
+              <li>It can’t send WhatsApp messages by itself. That needs Meta’s business approval. You share a link, or people connect Telegram.</li>
+              <li>It compares up to three details, and it reads times best. Other details must be named the way you wrote them.</li>
+              <li>It reads English and Hindi in Latin letters. Other languages are untested, so they stay open instead of being guessed.</li>
+              <li>The numbers that rank people are set by hand. They decide who is helped first, and never who is marked as done.</li>
+            </ul>
+          </section>
+        </div>
       </main>
       <Footer />
     </>
