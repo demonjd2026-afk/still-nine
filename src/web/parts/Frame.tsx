@@ -91,16 +91,12 @@ export function Footer() {
       </div>
       <div className="footer-main">
         <p className="footer-name">Still Nine</p>
-        <nav className="footer-links" aria-label="Footer">
-          {TABS.map((t) => (
-            <Link key={t.href} href={t.href}>
-              <Icon name={t.icon} size={18} /> {t.name}
-            </Link>
-          ))}
-          <a href={REPO}>
-            <Icon name="code" size={18} /> Code
-          </a>
-        </nav>
+        <div className="footer-ask">
+          <p>Think you can fool it?</p>
+          <Link className="button button-big" href="/demo#live">
+            Try it live
+          </Link>
+        </div>
       </div>
       <div className="footer-end">
         <span>Rooms and replies are deleted after a day</span>

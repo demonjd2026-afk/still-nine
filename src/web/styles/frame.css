@@ -34,10 +34,9 @@
 .footer-street span { flex: 1; min-width: 1.1rem; max-width: 3.4rem; height: 2.9rem; border-radius: 1.7rem 1.7rem 0 0; background: #cfeee4; opacity: 0.88; display: grid; place-items: center; }
 .footer-street [data-late] { background: #f0a23a; opacity: 1; color: #2b1704; font: 740 0.95rem/1 var(--display); box-shadow: 0 0 26px 3px rgb(240 162 58 / 0.55); }
 .footer-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2.5rem; padding: 1.6rem var(--edge) 1.2rem; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.footer-links a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.05rem; border-radius: 12px; background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); color: #e8edfa; font-weight: 560; text-decoration: none; transition: background 0.2s; }
-.footer-links a:hover { background: rgb(255 255 255 / 0.14); }
-.footer-links svg { color: #f5a83c; }
+.footer-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; }
+.footer-ask p { font: 620 clamp(1.4rem, 2.4vw, 2.1rem)/1.1 var(--display); }
+.footer-ask .button { background-color: #f5a83c; color: #1c1303; }
 .footer-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; padding: 0.9rem var(--edge) 1.1rem; border-top: 1px solid rgb(255 255 255 / 0.1); color: #a9b5d0; font-size: 0.93rem; }
 .footer-name { font: 800 clamp(3.6rem, 7.5vw, 8rem)/0.85 var(--display); font-stretch: 75%; letter-spacing: -0.012em; white-space: nowrap; }
 
@@ -82,7 +81,7 @@
   .tabs-bottom { position: fixed; z-index: 30; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
   .tabs-bottom .live-dot { position: absolute; top: 0.45rem; right: calc(50% - 1.3rem); }
   .tabs-bottom a { flex-direction: column; justify-content: center; gap: 0.1rem; min-height: 3.4rem; padding: 0; font-size: 0.8rem; }
-  .footer-street span:nth-child(n + 19) { display: none; }
+  .footer-street span:nth-child(-n + 9), .footer-street span:nth-child(n + 20) { display: none; }
 }
 @media (max-width: 44rem) {
   .panes { padding: 0.6rem; gap: 0.6rem; }

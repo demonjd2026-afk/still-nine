@@ -232,7 +232,7 @@ export function Landing() {
           <section className="pane pane-6 pane-dusk pane-cta">
             <h2>Try to fool it</h2>
             <p>Join as person 31 and write anything you like.</p>
-            <Link className="button button-big" href="/demo">
+            <Link className="button button-big" href="/demo#live">
               <Icon name="building" /> Start the demo
             </Link>
           </section>

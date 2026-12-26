@@ -67,7 +67,7 @@ const TABS = [
 export function DemoPage() {
   const box = useRef<HTMLDivElement>(null);
   const play = usePlayback(box);
-  const [tab, setTab] = useState<string>('replay');
+  const [tab, setTab] = useState<string>(() => (location.hash === '#live' ? 'live' : 'replay'));
   const [picked, setPicked] = useState<string | null>(null);
   const { view, replay } = play;
   const person = view?.people.find((p) => p.id === picked);
