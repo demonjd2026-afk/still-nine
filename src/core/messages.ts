@@ -42,11 +42,18 @@ export function template(tool: ActionTool, plan: Plan, person: PersonState, stra
   }
 }
 
-/** Models often state the change and forget to ask. The question is what makes the answer mean something, so code adds it. */
+const OPEN = /\b(what|when|where|which)\b/i;
+const EMPTY = /^(please |kindly )?(confirm|repeat|acknowledge|let (me|us) know)\b/i;
+
+/**
+ * "Can you confirm?" gets a yes, and a yes proves nothing. Questions like that are cut,
+ * and an open one is added when none is left.
+ */
 export function withQuestion(text: string, plan: Plan, person: PersonState): string {
-  if (text.includes('?')) return text;
+  const kept = text.trim().split(/(?<=[.?!])\s+/).filter((x) => x && !EMPTY.test(x) && !(x.endsWith('?') && !OPEN.test(x)));
+  const body = kept.join(' ');
+  if (kept.some((x) => x.endsWith('?'))) return body;
   const open = openFacts(plan, person);
-  const body = text.trim();
   return `${body}${/[.!]$/.test(body) ? '' : '.'} In your own words, ${join((open.length ? open : plan.facts).map((f) => ASK[f.kind](f)))}?`;
 }
 
@@ -78,6 +85,10 @@ export function checkMessage(text: string, tool: ActionTool, plan: Plan, person:
     }
     if (mentions.some((m) => m.verdict !== 'new')) return no(`The message mentions a ${lower(f)} that is not the new one.`);
     if ((tool === 'correct' || tool === 'resend') && !mentions.length) return no(`The message leaves out the new ${lower(f)}.`);
+  }
+  if (tool === 'ask') {
+    const missed = openFacts(plan, person).find((f) => !(f.kind === 'time' ? /\b(time|when)\b/ : new RegExp(`\\b(where|which|${fold(f.label).replace(/[^\p{L}\p{N} ]/gu, '')})\\b`, 'u')).test(s));
+    if (missed) return no(`The question does not ask about the ${lower(missed)}.`);
   }
   if (!text.includes('?')) return no('The message must end with a question they can answer in their own words.');
   return { ok: true };

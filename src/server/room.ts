@@ -5,7 +5,7 @@ import { afterCorrection, applyReply, applySilence, freshPerson } from '../core/
 import { interpret, type FactFinding } from '../core/interpret.ts';
 import { announcement, greet, template } from '../core/messages.ts';
 import { decide, type Decision } from '../core/operator.ts';
-import { callList, isClosed, nothingLeft, type Situation } from '../core/policy.ts';
+import { callList, fallbackPlan, isClosed, nothingLeft, options, type Situation } from '../core/policy.ts';
 import { MAX_REPLY, readReply } from '../core/reader.ts';
 import { findStrays } from '../core/strays.ts';
 import { CAST, DEMO_PLAN, scripted } from '../demo/cast.ts';
@@ -244,6 +244,7 @@ export class Room extends DurableObject<Env> {
     if (unread.length) await this.read(unread.slice(0, READ_AT_ONCE), meta);
     this.noticeSilence(meta);
     if (this.finishIfDone()) return;
+    if (meta.mode === 'demo') await this.answerGuests();
     const fresh = this.meta()!;
     if (Date.now() >= fresh.deadlineAt!) return this.closeOut();
     // An answer about where a rumour came from changes who to help first, so give it a moment to arrive.
@@ -280,6 +281,23 @@ export class Room extends DurableObject<Env> {
     const failed = readings.find((r) => r.failed)?.failed ?? null;
     this.saveMeta({ ...this.meta()!, modelDown: failed });
     this.push();
+  }
+
+  /**
+   * A visitor who joins the demo is the only one really waiting, so the agent takes them on their own
+   * instead of after thirty others. Same model, same rules, a list of one.
+   */
+  private async answerGuests(): Promise<void> {
+    for (const p of this.people()) {
+      if (p.simulated || isClosed(p) || !p.replies || p.awaitingSince !== null) continue;
+      const before = { ...this.situation(), people: [p] };
+      if (!options(p, before).length) continue;
+      const run = await decide(before, this.model());
+      // The model may offer nothing. Then the rules answer, so the guest is never left waiting.
+      const chosen = run.decisions.length ? run.decisions : fallbackPlan(before).slice(0, 1).map((x) => ({ ...x, by: 'rules' as const, ownWords: false }));
+      for (const d of chosen) this.carryOut(d, before);
+      this.push();
+    }
   }
 
   private async act(): Promise<void> {

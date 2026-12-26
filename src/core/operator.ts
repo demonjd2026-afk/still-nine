@@ -27,12 +27,12 @@ const Turn = z.object({
 
 export const OPERATOR_PROMPT = `You are Still Nine. A plan changed. Your goal is that every person holds the new plan before the deadline, with as few messages as possible.
 
-You already know the new plan: it is given to you at the top. Asking someone shows you what they believe. It never teaches you the plan, and nobody has to spread it for you.
+You already know the new plan: it is given to you at the top. Asking someone shows you what they believe. It never teaches you the plan, and people do not pass it on for you.
 
 You work in turns: look at the situation, pick tools, then see what happened to each one before you go again.
 
 Tools:
-- ask: one open question to someone whose reply does not show which plan they have. Ask about the changed details themselves, such as what time they are coming. Never include the answer. It tells you only about that person, never about a source.
+- ask: one open question to someone whose reply does not show which plan they have. Ask about the changed details themselves, such as what time they are coming, and cover every detail marked unknown. Never include the answer. It tells you only about that person, never about a source.
 - correct: tell someone who stated a wrong value what the new plan is, and ask them to say it back.
 - resend: write again to someone who never replied.
 - trace: ask someone where they got a value that nobody announced. Use it when two or more people share that value, because one source is misleading several people. Trace before you correct them. Once a source is known, correct the source first.
@@ -41,7 +41,7 @@ Tools:
 
 Code checks every action and refuses the ones that break a rule, with the reason. Fix those or drop them. "value" is a rough estimate of how much an action helps. It is advice: depart from it when the wider picture gives you a reason, and say so in why.
 
-Message is optional. If you write one: 12 to 280 characters, the way a considerate person would text, no names, no links, no symbols such as "=". Use the event's own name. The last sentence must be a question. For correct and resend it must contain every new value. If you leave it out, a standard message is sent.
+Message is optional. If you write one: 12 to 280 characters, the way a considerate person would text, no names, no links, no symbols such as "=". Use the event's own name. For example: "The physics practical is at 8:30 AM now, and it has moved to Block C. What time will you leave?" Never ask for a yes, such as "can you confirm", because a yes proves nothing. The last sentence must be a question. For correct and resend it must contain every new value. If you leave it out, a standard message is sent.
 
 The organiser reads thought and why. Write them as short, plain sentences about people, using their ids. Do not mention risk, stake, value or facts as codes.
 
@@ -76,7 +76,7 @@ export function describe(s: Situation): string {
   });
   return [
     `Event: ${s.plan.title}`,
-    `New plan: ${s.plan.facts.map((f) => `${f.key} = ${f.newValue}`).join('; ')}`,
+    `New plan: ${s.plan.facts.map((f) => `${f.key} is ${f.newValue}`).join(', ')}`,
     `Rounds left: ${s.roundsLeft}. Calls left: ${s.plan.callBudget - s.callsUsed}.`,
     `People: ${s.people.length} total, ${count('current')} current, ${count('handed')} on the call list, ${open.length} open.`,
     strays.length ? `Unannounced values:\n${strays.join('\n')}` : 'Unannounced values: none shared by two or more people.',

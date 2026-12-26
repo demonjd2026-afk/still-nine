@@ -32,7 +32,21 @@ describe('found on the live site', () => {
     const text = withQuestion('The practical is now 8:30 AM in Block C', plan, outdated);
     expect(text).toMatch(/Block C\. In your own words, .+\?$/);
     expect(checkMessage(text, 'correct', plan, outdated, [outdated])).toEqual({ ok: true });
-    expect(withQuestion('Ready? Go.', plan, outdated)).toBe('Ready? Go.');
+    expect(withQuestion('It is 8:30 AM in Block C now. What time will you leave?', plan, outdated)).toBe('It is 8:30 AM in Block C now. What time will you leave?');
+  });
+
+  it('never asks for a yes', () => {
+    for (const end of ['Can you confirm?', 'Please confirm.', 'Do you have that?', 'Please repeat it back.']) {
+      const text = withQuestion(`The practical is at 8:30 AM in Block C now. ${end}`, plan, omkar);
+      expect(text).not.toContain(end);
+      expect(text).toMatch(/what time will you be there and where are you heading\?$/);
+    }
+  });
+
+  it('makes a question cover everything still unknown', () => {
+    const vague = { ...omkar, replies: 1, status: 'unclear' as const };
+    expect(checkMessage('What time are you planning to come?', 'ask', plan, vague, [vague]).ok).toBe(false);
+    expect(checkMessage('What time are you coming, and where to?', 'ask', plan, vague, [vague]).ok).toBe(true);
   });
 
   it('does not raise a change for someone who is simply right', () => {
