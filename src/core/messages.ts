@@ -1,0 +1,71 @@
+import type { ActionTool, Fact, PersonState, Plan, Stray } from './types.ts';
+import { findMentions } from './values.ts';
+import { fold } from './time.ts';
+
+const join = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
+const first = (name: string) => name.split(' ')[0]!;
+const lower = (f: Fact) => f.label.toLowerCase();
+
+export function announcement(plan: Plan): string {
+  const changes = plan.facts.map((f) => `${lower(f)} is now ${f.newValue} (was ${f.oldValue})`);
+  return `${plan.title} has changed: ${join(changes)}. Please reply so we know you have it.`;
+}
+
+const openFacts = (plan: Plan, person: PersonState) => plan.facts.filter((f) => person.facts[f.key]?.verdict !== 'new');
+const ASK: Record<Fact['kind'], (f: Fact) => string> = {
+  time: () => 'what time will you be there',
+  text: (f) => (/place|venue|room|block|hall|where/i.test(f.label) ? 'where are you heading' : `which ${lower(f)} do you have`),
+};
+
+/** Wording that code can stand behind. Used whenever the model offers none, or offers something unsafe. */
+export function template(tool: ActionTool, plan: Plan, person: PersonState, stray?: Stray): string {
+  const open = openFacts(plan, person);
+  const question = join((open.length ? open : plan.facts).map((f) => ASK[f.kind](f)));
+  const now = join(plan.facts.map((f) => `${lower(f)} ${f.newValue}`));
+  switch (tool) {
+    case 'ask':
+      return `Quick check on ${plan.title}: ${question}?`;
+    case 'correct':
+      return `${plan.title} has moved. It is now ${now}. In your own words, ${question}?`;
+    case 'resend':
+      return `This one matters: ${plan.title} is now ${now}. ${question[0]!.toUpperCase()}${question.slice(1)}?`;
+    case 'trace':
+      return `You mentioned ${stray?.value ?? 'a different value'} for ${plan.title}. Who told you that, or where did you see it?`;
+    case 'call':
+      return '';
+  }
+}
+
+export interface MessageCheck {
+  ok: boolean;
+  reason?: string;
+}
+
+/**
+ * Decides whether wording from the model may be sent. The rules are blunt on purpose:
+ * a false refusal costs nothing, because the template goes out instead.
+ */
+export function checkMessage(text: string, tool: ActionTool, plan: Plan, person: PersonState, everyone: Pick<PersonState, 'id' | 'name'>[], stray?: Stray): MessageCheck {
+  const no = (reason: string): MessageCheck => ({ ok: false, reason });
+  const s = fold(text);
+  if (text.length < 12 || text.length > 280) return no('The message must be 12 to 280 characters.');
+  if (/https?:|www\.|\b[\w-]+\.(com|in|org|net|io|app|link|ly)\b|@|\+?\d[\d\s-]{7,}/.test(s)) return no('The message has a link, address or phone number.');
+  if (/[<>{}[\]`]/.test(text)) return no('The message has markup.');
+  const others = everyone.filter((p) => p.id !== person.id && new RegExp(`(?<!\\p{L})${fold(first(p.name))}(?!\\p{L})`, 'u').test(s));
+  if (others.length) return no('The message names somebody else.');
+
+  for (const f of plan.facts) {
+    const mentions = findMentions(f, text);
+    if (tool === 'ask' && mentions.length) return no('A question must not contain the answer.');
+    if (tool === 'trace') {
+      if (mentions.some((m) => m.value !== stray?.value)) return no('A trace may only mention the value being traced.');
+      continue;
+    }
+    if (mentions.some((m) => m.verdict !== 'new')) return no(`The message mentions a ${lower(f)} that is not the new one.`);
+    if ((tool === 'correct' || tool === 'resend') && !mentions.length) return no(`The message leaves out the new ${lower(f)}.`);
+  }
+  if (!text.includes('?')) return no('The message must end with a question they can answer in their own words.');
+  return { ok: true };
+}
+
+export const greet = (person: PersonState, body: string) => `Hi ${first(person.name)}. ${body}`;
