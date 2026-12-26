@@ -14,6 +14,8 @@
 
 **Live: [still-nine.jayanthdolai.workers.dev](https://still-nine.jayanthdolai.workers.dev)**. No account needed. Open **Live demo** and press **Approve and start**.
 
+Short on time? The **Live demo** page plays back a real run from 27 December 2026, recorded update by update and unedited. **Run it live** starts a new one.
+
 ## The problem
 
 An exam moves from 9:00 in Block A to 8:30 in Block C. The notice goes out and everyone replies. Most write "ok". One student writes "ok, see you at 9". Nobody notices, and she misses the exam.

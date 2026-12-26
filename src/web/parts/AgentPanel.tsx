@@ -26,7 +26,7 @@ function now(view: RoomView): string {
 }
 
 /** What the agent is doing, what it needs from you, what it decided and what people said. */
-export function AgentPanel({ view, onPick, onReached }: { view: RoomView; onPick: (id: string) => void; onReached: (id: string) => void }) {
+export function AgentPanel({ view, onPick, onReached }: { view: RoomView; onPick: (id: string) => void; onReached?: (id: string) => void }) {
   const latest = view.phase === 'running' ? view.events.findLast((e) => e.kind === 'thought') : undefined;
   const newest = [...view.events].reverse();
   const reads = newest.filter((e) => e.kind === 'read');
@@ -64,9 +64,11 @@ export function AgentPanel({ view, onPick, onReached }: { view: RoomView; onPick
                 <button type="button" className="link" onClick={() => onPick(p.id)}>
                   Call {p.name}
                 </button>
-                <button type="button" className="button button-quiet" onClick={() => onReached(p.id)} aria-label={`I called ${p.name}`}>
-                  <Icon name="check" size={18} /> Called
-                </button>
+                {onReached && (
+                  <button type="button" className="button button-quiet" onClick={() => onReached(p.id)} aria-label={`I called ${p.name}`}>
+                    <Icon name="check" size={18} /> Called
+                  </button>
+                )}
                 <span>{p.because}</span>
               </li>
             ))}

@@ -76,7 +76,7 @@ function Windows({ share }: { share: RefObject<number> }) {
         <meshBasicMaterial map={room} toneMapped={false} />
       </instancedMesh>
       <instancedMesh ref={frames} args={[frame, undefined, spots.length]}>
-        <meshStandardMaterial color="#7c2f35" roughness={0.55} />
+        <meshStandardMaterial color="#7f2c3a" roughness={0.55} />
       </instancedMesh>
       <instancedMesh ref={bars} args={[bar, undefined, spots.length]}>
         <meshStandardMaterial color="#6b272d" roughness={0.6} />
@@ -127,7 +127,7 @@ function skyTexture() {
   c.height = 1024;
   const g = c.getContext('2d')!;
   const fill = g.createLinearGradient(0, 0, 0, 1024);
-  for (const [at, color] of [[0, '#050b1c'], [0.3, '#101f45'], [0.52, '#39407a'], [0.66, '#8a5f8b'], [0.745, '#e0927a'], [0.75, '#131d36']] as const) fill.addColorStop(at, color);
+  for (const [at, color] of [[0, '#050920'], [0.28, '#121c4c'], [0.5, '#3f3d8a'], [0.65, '#94589a'], [0.745, '#f09a7c'], [0.75, '#121836']] as const) fill.addColorStop(at, color);
   g.fillStyle = fill;
   g.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 150; i++) {
@@ -173,7 +173,7 @@ function Town() {
       {blocks.map((b) => (
         <mesh key={b.x} position={[b.x, b.h / 2, 0]}>
           <boxGeometry args={[b.w, b.h, 5]} />
-          <meshBasicMaterial color="#141f3d" />
+          <meshBasicMaterial color="#161c44" />
         </mesh>
       ))}
       {lights.map((l, i) => (
@@ -241,17 +241,17 @@ export default function Campus({ share, active, calm }: { share: RefObject<numbe
       <Rig share={share} calm={calm} />
       <mesh position={[0, WALL_H / 2, -1.6]}>
         <boxGeometry args={[WALL_W, WALL_H, 3.2]} />
-        <meshStandardMaterial color="#7f95a3" roughness={0.92} />
+        <meshStandardMaterial color="#8d8bb0" roughness={0.92} />
       </mesh>
       {Array.from({ length: ROWS + 1 }, (_, i) => (
         <mesh key={i} position={[0, i * GAP_Y + 0.28, 0.12]}>
           <boxGeometry args={[WALL_W + 0.3, 0.13, 0.5]} />
-          <meshStandardMaterial color="#6b8090" roughness={0.9} />
+          <meshStandardMaterial color="#75729a" roughness={0.9} />
         </mesh>
       ))}
       <mesh position={[0, WALL_H + 0.15, -1.4]}>
         <boxGeometry args={[WALL_W + 0.7, 0.4, 3.9]} />
-        <meshStandardMaterial color="#6b8090" roughness={0.9} />
+        <meshStandardMaterial color="#75729a" roughness={0.9} />
       </mesh>
       <Windows share={share} />
       <Sign />

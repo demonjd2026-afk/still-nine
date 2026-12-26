@@ -62,8 +62,8 @@ export function Header({ over = false }: { over?: boolean }) {
         </Link>
         <Tabs where="top" />
         <div className="header-end">
-          <a className="icon-button" href={REPO} aria-label="Code on GitHub">
-            <Icon name="code" />
+          <a className="header-code" href={REPO}>
+            <Icon name="code" size={18} /> <span>Code</span>
           </a>
           <button className="icon-button" onClick={flip} aria-label={theme === 'dark' ? 'Use the light theme' : 'Use the dark theme'}>
             <motion.span key={theme} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} style={{ display: 'grid' }}>
@@ -91,27 +91,21 @@ export function Footer() {
       </div>
       <div className="footer-main">
         <p className="footer-name">Still Nine</p>
-        <div className="footer-cols">
-          <div>
-            <h2>Try it</h2>
-            <Link href="/demo">Watch it work on 30 people</Link>
-            <Link href="/new">Use it for your own change</Link>
-          </div>
-          <div>
-            <h2>Look inside</h2>
-            <Link href="/how">How it decides</Link>
-            <Link href="/how#test">Test it on 120 replies</Link>
-            <a href={REPO}>Read the code</a>
-          </div>
-          <div>
-            <h2>Your data</h2>
-            <p>Rooms and replies are deleted after a day. Links open without an account.</p>
-          </div>
-          <div>
-            <h2>Made for</h2>
-            <p>AI Agent Hackathon 2026 by Cosmicraft Labs. Built by Jayanth Dolai. MIT licence.</p>
-          </div>
-        </div>
+        <nav className="footer-links" aria-label="Footer">
+          {TABS.map((t) => (
+            <Link key={t.href} href={t.href}>
+              <Icon name={t.icon} size={18} /> {t.name}
+            </Link>
+          ))}
+          <a href={REPO}>
+            <Icon name="code" size={18} /> Code
+          </a>
+        </nav>
+      </div>
+      <div className="footer-end">
+        <span>Rooms and replies are deleted after a day</span>
+        <span>AI Agent Hackathon 2026, Cosmicraft Labs</span>
+        <span>Built by Jayanth Dolai, MIT licence</span>
       </div>
     </footer>
   );

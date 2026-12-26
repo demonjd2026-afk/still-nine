@@ -69,7 +69,7 @@ const saved = (): Theme | null => {
 };
 
 export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => saved() ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  const [theme, setTheme] = useState<Theme>(() => saved() ?? 'dark');
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#152238' : '#e4ebe6');

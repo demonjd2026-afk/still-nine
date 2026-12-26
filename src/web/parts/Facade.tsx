@@ -4,6 +4,7 @@ import type { PersonView, RoomView } from '../../shared/view.ts';
 import { firstName, onTheGlass, STATUS } from '../words.ts';
 import { skyAt } from '../sky.ts';
 import { reducedMotion } from '../hooks.ts';
+import { Callouts } from './Callouts.tsx';
 import { Icon } from './Icon.tsx';
 
 const FIGURES = [
@@ -107,7 +108,7 @@ function Wires({ view, wall }: { view: RoomView; wall: React.RefObject<HTMLDivEl
 }
 
 /** The building. Every window is a person, and what is written on the glass is what they believe. */
-export function Facade({ view, progress, picked, onPick }: { view: RoomView; progress: number; picked: string | null; onPick: (id: string) => void }) {
+export function Facade({ view, progress, picked, onPick, now, pace = 1 }: { view: RoomView; progress: number; picked: string | null; onPick: (id: string) => void; now?: number; pace?: number }) {
   const wall = useRef<HTMLDivElement>(null);
   const sky = skyAt(progress);
   const n = view.people.length;
@@ -139,6 +140,7 @@ export function Facade({ view, progress, picked, onPick }: { view: RoomView; pro
         </div>
         <div className="plinth" />
       </motion.div>
+      {now !== undefined && <Callouts view={view} now={now} pace={pace} wall={wall} />}
       <span className="sr-only">{place ? `${place.label}: ${place.newValue}` : ''}</span>
     </div>
   );

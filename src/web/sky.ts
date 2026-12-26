@@ -3,10 +3,10 @@ const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2),
 
 /** Top, middle and horizon of the sky through one night, from dusk to morning. */
 const STOPS: { at: number; sky: [Rgb, Rgb, Rgb]; wall: number }[] = [
-  { at: 0, sky: [hex('#26406b'), hex('#7d6a94'), hex('#e59a7d')], wall: 0.82 },
-  { at: 0.16, sky: [hex('#152649'), hex('#33406f'), hex('#8a6284')], wall: 0.66 },
-  { at: 0.4, sky: [hex('#0c1730'), hex('#142446'), hex('#25365c')], wall: 0.5 },
-  { at: 0.72, sky: [hex('#15284d'), hex('#365687'), hex('#8f93b0')], wall: 0.64 },
+  { at: 0, sky: [hex('#263a7c'), hex('#8260a4'), hex('#f0997c')], wall: 0.86 },
+  { at: 0.16, sky: [hex('#141f4e'), hex('#3b3d85'), hex('#9a5f95')], wall: 0.76 },
+  { at: 0.4, sky: [hex('#0a1130'), hex('#161f52'), hex('#2f357a')], wall: 0.68 },
+  { at: 0.72, sky: [hex('#1a2a66'), hex('#4a5aa6'), hex('#a08fc0')], wall: 0.74 },
   { at: 0.88, sky: [hex('#4d7fb3'), hex('#a9c3cf'), hex('#f3cfa4')], wall: 0.92 },
   { at: 1, sky: [hex('#6ea6cf'), hex('#b5d5df'), hex('#eee6cf')], wall: 1.06 },
 ];
@@ -21,7 +21,7 @@ export function skyAt(p: number): { background: string; wall: number; stars: num
   const t = (x - a.at) / (b.at - a.at);
   const css = a.sky.map((c, k) => `rgb(${c.map((v, j) => Math.round(mix(v, b.sky[k]![j]!, t))).join(' ')})`);
   const wall = mix(a.wall, b.wall, t);
-  return { background: `linear-gradient(${css[0]}, ${css[1]} 55%, ${css[2]})`, wall, stars: Math.max(0, Math.min(1, (0.72 - wall) * 5)) };
+  return { background: `linear-gradient(${css[0]}, ${css[1]} 55%, ${css[2]})`, wall, stars: Math.max(0, Math.min(1, (0.82 - wall) * 8)) };
 }
 
 /** The demo squeezes the evening before an exam into a few minutes: 7:30 PM to 8:00 AM. */

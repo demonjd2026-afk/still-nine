@@ -205,7 +205,7 @@ export function RoomPage() {
                 <span>{view.phase === 'draft' ? '' : view.phase === 'done' ? 'Finished' : view.mode === 'demo' ? 'The night before' : 'left'}</span>
               </div>
             </div>
-            <Facade view={view} progress={progress} picked={picked} onPick={(p) => setPicked((x) => (x === p ? null : p))} />
+            <Facade view={view} progress={progress} now={view.phase === 'running' ? now : undefined} picked={picked} onPick={(p) => setPicked((x) => (x === p ? null : p))} />
             <Story view={view} />
             <div className="stage-foot">
               <Tally people={view.people} />

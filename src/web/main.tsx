@@ -4,6 +4,7 @@ import './styles/base.css';
 import './styles/frame.css';
 import './styles/landing.css';
 import './styles/side.css';
+import './styles/player.css';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DemoPage } from './pages/DemoPage.tsx';
@@ -39,7 +40,25 @@ function Missing() {
   );
 }
 
+/** Panes catch a little light on the edge nearest the pointer. */
+function useEdgeLight() {
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      document.querySelectorAll<HTMLElement>('.pane').forEach((p) => {
+        const r = p.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        p.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        p.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    };
+    addEventListener('pointermove', move, { passive: true });
+    return () => removeEventListener('pointermove', move);
+  }, []);
+}
+
 function App() {
+  useEdgeLight();
   const at = useRoute();
   const path = at.split('#')[0]!.replace(/\/$/, '') || '/';
   const route = PAGES[path];

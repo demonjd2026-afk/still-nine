@@ -1,102 +1,127 @@
-import { useEffect, useMemo, useState } from 'react';
+import * as Tabs from '@radix-ui/react-tabs';
+import { motion } from 'motion/react';
+import { useRef, useState } from 'react';
 import { announcement } from '../../core/messages.ts';
 import { DEMO_PLAN } from '../../demo/cast.ts';
 import { useDemo, type DemoKind } from '../demo.ts';
-import { reducedMotion } from '../hooks.ts';
-import { Facade } from '../parts/Facade.tsx';
+import { AgentPanel } from '../parts/AgentPanel.tsx';
 import { Header } from '../parts/Frame.tsx';
 import { Icon } from '../parts/Icon.tsx';
-import { previewView, SCENES } from '../preview.ts';
+import { PersonPanel } from '../parts/PersonPanel.tsx';
+import { Chapters, Player, usePlayback } from '../parts/Player.tsx';
+import { Section } from '../parts/Section.tsx';
 import { Link } from '../router.tsx';
 import { demoClock } from '../sky.ts';
 
 const KINDS = [
-  { kind: 'watch', icon: 'eye', name: 'Watch it work', text: 'Thirty invented people answer. The agent takes it from there.' },
   { kind: 'join', icon: 'chat', name: 'Join in and try to fool it', text: 'You become person 31. Lie to it, dodge it, or give it orders.' },
+  { kind: 'watch', icon: 'eye', name: 'Watch a new run', text: 'The same thirty people, decided afresh by the agent.' },
 ] as const;
 
-/** Where every demo starts: a preview of the building, the message to approve, and one button. */
-export function DemoPage() {
+function Launch() {
   const demo = useDemo();
-  const [kind, setKind] = useState<DemoKind>('watch');
-  const [scene, setScene] = useState(() => (reducedMotion() ? 2 : 0));
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const t = setInterval(() => setScene((s) => (s + 1) % SCENES.length), 3800);
-    return () => clearInterval(t);
-  }, []);
-  const view = useMemo(() => previewView(scene), [scene]);
-  const now = SCENES[scene]!;
+  const [kind, setKind] = useState<DemoKind>('join');
+  return (
+    <section className="launch" aria-label="Run it live">
+      <p className="quiet">The people and their replies are invented. Reading, deciding and following up happen live, with the real agent.</p>
+      <fieldset className="kinds">
+        <legend className="sr-only">How do you want to run it?</legend>
+        {KINDS.map((k) => (
+          <label key={k.kind}>
+            <input type="radio" name="kind" value={k.kind} checked={kind === k.kind} onChange={() => setKind(k.kind)} />
+            <Icon name={k.icon} size={24} />
+            <span>
+              <b>{k.name}</b>
+              <small>{k.text}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="launch-message">
+        <h3>The message you approve</h3>
+        <p className="bubble" data-from="agent">
+          {announcement(DEMO_PLAN)}
+        </p>
+      </div>
+      <button type="button" className="button button-big" onClick={() => demo.go(kind)} disabled={demo.busy}>
+        <Icon name="send" /> {demo.busy ? 'Opening the building' : 'Approve and start'}
+      </button>
+      {demo.error && (
+        <p className="error" role="alert">
+          {demo.error}
+        </p>
+      )}
+      <p className="fine">
+        Four minutes at most, and no account. You can also <Link href="/new">use your own change</Link>.
+      </p>
+    </section>
+  );
+}
+
+const TABS = [
+  { id: 'replay', name: 'Replay', icon: 'play' },
+  { id: 'live', name: 'Run it live', icon: 'send' },
+] as const;
+
+/** A recorded run to watch at once, and a live one a press away. */
+export function DemoPage() {
+  const box = useRef<HTMLDivElement>(null);
+  const play = usePlayback(box);
+  const [tab, setTab] = useState<string>('replay');
+  const [picked, setPicked] = useState<string | null>(null);
+  const { view, replay } = play;
+  const person = view?.people.find((p) => p.id === picked);
+  const step = (by: number) => view && person && setPicked(view.people[(view.people.indexOf(person) + by + view.people.length) % view.people.length]!.id);
   return (
     <div className="room">
       <Header />
       <main className="room-main">
-        <div className="stage">
-          <div className="stage-top">
-            <div>
-              <h1>{DEMO_PLAN.title}</h1>
-              <p className="change">
-                {DEMO_PLAN.facts.map((f) => (
-                  <span key={f.key}>
-                    <s>{f.oldValue}</s> <b>{f.newValue}</b>
-                  </span>
-                ))}
-              </p>
-            </div>
-            <div className="clock">
-              <strong>{demoClock(now.clock)}</strong>
-              <span>Preview</span>
-            </div>
-          </div>
-          <div className="stage-hold" inert>
-            <Facade view={view} progress={now.clock} picked={null} onPick={() => {}} />
-          </div>
-          <div className="story">
-            <p key={scene} className="story-now">
-              {now.text}
-            </p>
-            <div className="story-dots" role="group" aria-label="Preview scenes">
-              {SCENES.map((s, i) => (
-                <button key={s.text} type="button" aria-label={s.text} aria-pressed={i === scene} onClick={() => setScene(i)} />
-              ))}
-            </div>
-          </div>
+        <div className="stage stage-player">
+          <h1 className="sr-only">Live demo</h1>
+          <Player play={play} box={box} picked={picked} onPick={(id) => (setPicked((x) => (x === id ? null : id)), setTab('replay'))} />
         </div>
         <div className="side">
-          <section className="launch" aria-labelledby="launch-title">
-            <h2 id="launch-title">Live demo</h2>
-            <p className="quiet">The people and their first answers are invented. Reading, deciding and following up happen live.</p>
-            <fieldset className="kinds">
-              <legend className="sr-only">How do you want to see it?</legend>
-              {KINDS.map((k) => (
-                <label key={k.kind}>
-                  <input type="radio" name="kind" value={k.kind} checked={kind === k.kind} onChange={() => setKind(k.kind)} />
-                  <Icon name={k.icon} size={24} />
-                  <span>
-                    <b>{k.name}</b>
-                    <small>{k.text}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <div className="launch-message">
-              <h3>The message you approve</h3>
-              <p className="bubble" data-from="agent">
-                {announcement(DEMO_PLAN)}
-              </p>
-            </div>
-            <button type="button" className="button button-big" onClick={() => demo.go(kind)} disabled={demo.busy}>
-              <Icon name="send" /> {demo.busy ? 'Opening the building' : 'Approve and start'}
+          {person && view && replay ? (
+            <PersonPanel
+              view={view}
+              p={person}
+              when={(at) => demoClock((at - replay.startedAt) / (view.deadlineAt! - replay.startedAt))}
+              asThem={false}
+              foot={null}
+              onClose={() => setPicked(null)}
+              onStep={step}
+            />
+          ) : (
+            <Tabs.Root className="side-tabs" value={tab} onValueChange={setTab}>
+              <Tabs.List className="side-list side-list-2" aria-label="Demo">
+                {TABS.map((t) => (
+                  <Tabs.Trigger key={t.id} value={t.id}>
+                    {tab === t.id && <motion.span layoutId="demo-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                    <Icon name={t.icon} size={18} />
+                    <span>{t.name}</span>
+                    {t.id === 'live' && <i className="live-dot" aria-hidden="true" />}
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+              <Tabs.Content value="replay" className="side-body" tabIndex={-1}>
+                <div className="parts">
+                  <Section title="Chapters" icon="layers">
+                    <p className="quiet">A real run on this site, start to finish. Press any window to read that conversation.</p>
+                    <Chapters play={play} />
+                  </Section>
+                </div>
+                {view && <AgentPanel view={view} onPick={setPicked} />}
+              </Tabs.Content>
+              <Tabs.Content value="live" className="side-body" tabIndex={-1}>
+                <Launch />
+              </Tabs.Content>
+            </Tabs.Root>
+          )}
+          {tab === 'replay' && !person && (
+            <button type="button" className="button button-big side-cta" onClick={() => setTab('live')}>
+              Now try to fool it yourself
             </button>
-            {demo.error && (
-              <p className="error" role="alert">
-                {demo.error}
-              </p>
-            )}
-            <p className="fine">
-              Four minutes at most, and no account. You can also <Link href="/how#test">test it on 120 replies</Link> or <Link href="/new">use your own change</Link>.
-            </p>
-          </section>
+          )}
         </div>
       </main>
     </div>

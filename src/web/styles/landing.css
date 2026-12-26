@@ -1,4 +1,4 @@
-.hero { position: relative; height: 100svh; min-height: 42rem; max-height: 68rem; overflow: hidden; color: #f2f6f1; background: linear-gradient(#081127, #1c2f5c 40%, #6d5685 62%, #c57f74 74%, #14203a 74%); }
+.hero { position: relative; height: 100svh; min-height: 42rem; max-height: 68rem; overflow: hidden; color: #f2f6f1; background: linear-gradient(#070d26, #1d2866 40%, #75509a 62%, #dd8a7c 74%, #131a3a 74%); }
 .hero-sky { position: absolute; inset: 0; }
 .campus { animation: dawn 1.2s ease both; }
 @keyframes dawn { from { opacity: 0; } }
@@ -36,9 +36,9 @@
 .judge-out li { display: flex; justify-content: space-between; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
 
 .rumour { width: 100%; max-height: 21rem; align-self: center; overflow: visible; }
-.rumour > path { fill: none; stroke: light-dark(#7c2f35, #e6a0a0); stroke-width: 2.5; stroke-dasharray: 6 7; animation: along 1.4s linear infinite; }
+.rumour > path { fill: none; stroke: light-dark(#7f2c3a, #e6a0a0); stroke-width: 2.5; stroke-dasharray: 6 7; animation: along 1.4s linear infinite; }
 @keyframes along { to { stroke-dashoffset: -26; } }
-.rumour-win { fill: #f0a23a; stroke: #7c2f35; stroke-width: 4; }
+.rumour-win { fill: #f0a23a; stroke: #7f2c3a; stroke-width: 4; }
 .rumour [data-source] .rumour-win { stroke-width: 7; fill: #ffbf5e; }
 .rumour text { text-anchor: middle; font: 700 21px var(--display); fill: #2b1704; }
 .rumour .rumour-name { font: 500 16px var(--body); fill: var(--ink); }

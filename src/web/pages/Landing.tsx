@@ -4,10 +4,12 @@ import type { Claim } from '../../core/types.ts';
 import { interpret } from '../../core/interpret.ts';
 import { DEMO_PLAN } from '../../demo/cast.ts';
 import { reducedMotion } from '../hooks.ts';
-import { Link } from '../router.tsx';
+import { go, Link } from '../router.tsx';
 import { Footer, Header } from '../parts/Frame.tsx';
 import { HeroReel } from '../parts/HeroReel.tsx';
 import { Icon } from '../parts/Icon.tsx';
+import { Chapters, Player, usePlayback } from '../parts/Player.tsx';
+import { SectionNav } from '../parts/SectionNav.tsx';
 
 const Campus = lazy(() => import('../three/Campus.tsx'));
 
@@ -115,10 +117,10 @@ function Loop() {
 }
 
 const STOPS = [
-  ['check', 'You approve the first message', 'Until then, nothing leaves.'],
-  ['pen', 'Only you can change the plan', 'If someone says “it’s back to 9 now”, you are told and the agent carries on.'],
-  ['phone', 'Three tries, then it hands over', 'You get a short call list with a reason beside each name.'],
-  ['shield', 'No model, no confirmations', 'If the AI fails, rules can spot a wrong time. They never mark anyone as done.'],
+  ['check', 'You approve the first message', 'Nothing is sent before that.'],
+  ['pen', 'Only you can change the plan', 'New claims come to you first.'],
+  ['phone', 'Three tries, then it hands over', 'You get a short call list.'],
+  ['shield', 'No model, no confirmations', 'If the AI fails, nobody is marked as done.'],
 ] as const;
 
 function canDraw3d(): boolean {
@@ -168,28 +170,47 @@ function Hero() {
   );
 }
 
+const PARTS = [
+  { id: 'film', name: 'Watch it' },
+  { id: 'proof', name: 'What counts as proof' },
+  { id: 'loop', name: 'How it keeps going' },
+  { id: 'control', name: 'Your control' },
+  { id: 'start', name: 'Start' },
+] as const;
+
 export function Landing() {
+  const film = useRef<HTMLDivElement>(null);
+  const play = usePlayback(film);
   return (
     <>
       <Header over />
       <main>
         <Hero />
+        <SectionNav parts={PARTS} />
         <div className="panes">
-          <section className="pane pane-7">
+          <section className="pane pane-12 pane-film" id="film">
+            <div className="film-head">
+              <h2>Watch one night, start to finish</h2>
+              <p>A real run. Thirty invented people, one agent.</p>
+            </div>
+            <Player play={play} box={film} picked={null} onPick={() => go('/demo')} />
+            <Chapters play={play} />
+          </section>
+          <section className="pane pane-7" id="proof">
             <h2>A reply is not proof</h2>
-            <p>An exam moves from 9:00 in Block A to 8:30 in Block C. Pick a reply to see what it really tells you.</p>
+            <p>9:00, Block A becomes 8:30, Block C. Pick a reply.</p>
             <Judge />
           </section>
           <section className="pane pane-5 pane-tint">
             <h2>It finds where a mistake began</h2>
-            <p>Five people say 9:30, and nobody announced 9:30. The agent asks where they heard it, follows the answers to one person, and puts that person right first.</p>
+            <p>Five people say 9:30. Nobody announced it. The trail leads to Rohan.</p>
             <RumourFigure />
           </section>
-          <section className="pane pane-12 pane-night">
+          <section className="pane pane-12 pane-night" id="loop">
             <h2>It keeps going until everyone is right</h2>
             <Loop />
           </section>
-          <section className="pane pane-12 pane-band">
+          <section className="pane pane-12 pane-band" id="control">
             <h2>You stay in charge</h2>
             <ul className="band">
               {STOPS.map(([icon, name, text]) => (
@@ -201,16 +222,16 @@ export function Landing() {
               ))}
             </ul>
           </section>
-          <section className="pane pane-6 pane-tint pane-cta">
+          <section className="pane pane-6 pane-tint pane-cta" id="start">
             <h2>Use it on a real change</h2>
-            <p>Exams, interviews, shifts, class moves. Paste the message, add up to 40 names, and send each person a private link. They need no account.</p>
+            <p>Exams, interviews, shifts. Up to 40 people, no accounts.</p>
             <Link className="button button-big" href="/new">
               <Icon name="pen" /> Set up your change
             </Link>
           </section>
           <section className="pane pane-6 pane-dusk pane-cta">
             <h2>Try to fool it</h2>
-            <p>Join the demo as the thirty-first person and write anything you like. It has thirty invented people and one real agent.</p>
+            <p>Join as person 31 and write anything you like.</p>
             <Link className="button button-big" href="/demo">
               <Icon name="building" /> Start the demo
             </Link>

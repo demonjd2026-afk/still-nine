@@ -27,12 +27,12 @@ const Code = ({ children }: { children: string }) => (
 const STEPS: { name: string; who: 'Model' | 'Code'; icon: IconName; text: string; show: ReactNode }[] = [
   {
     name: 'Read', who: 'Model', icon: 'eye',
-    text: 'A model with no tools reads one reply and copies out what it says, with the exact words. It sees no names, no other replies and no instructions from you.',
-    show: <Code>{JSON.stringify(READING.claims.map(({ fact, value, quote }) => ({ fact, value, quote })), null, 2)}</Code>,
+    text: 'One reply in, exact quotes out. No names, no tools.',
+    show: <Code>{READING.claims.map(({ fact, value, quote }) => JSON.stringify({ fact, value, quote }, null, 1).replace(/\n\s*/g, ' ')).join('\n')}</Code>,
   },
   {
     name: 'Check', who: 'Code', icon: 'shield',
-    text: 'The quote must be in the reply, and the value must be readable from that quote alone. If the reply names a second time that the model skipped, the answer stays open.',
+    text: 'The quote must be in the reply, and must say that value.',
     show: (
       <table className="artefact-table">
         <thead>
@@ -53,7 +53,7 @@ const STEPS: { name: string; who: 'Model' | 'Code'; icon: IconName; text: string
   },
   {
     name: 'Remember', who: 'Code', icon: 'layers',
-    text: 'A ledger keeps what each person believes about each changed detail. Someone is done only when every one matches the new plan.',
+    text: 'One entry per person, per detail. All must match.',
     show: (
       <div className="ledger">
         {[['Farida', '8:30', 'current'], ['Meera', '9:30', 'outdated'], ['Ananya', '?', 'unclear'], ['Suresh', '', 'waiting']].map(([n, v, s]) => (
@@ -67,17 +67,17 @@ const STEPS: { name: string; who: 'Model' | 'Code'; icon: IconName; text: string
   },
   {
     name: 'Look for patterns', who: 'Code', icon: 'people',
-    text: 'If two or more people hold the same value and nobody announced it, the ledger follows who told whom back to a source.',
+    text: 'A shared time nobody announced has a source.',
     show: <Code>{'time 9:30   announced: never\nheld by     Rohan, Meera, Kabir, Zoya, Nikhil\n\nMeera   heard it from   Rohan\nKabir   heard it from   Rohan\nZoya    heard it from   Rohan\n\nsource      Rohan'}</Code>,
   },
   {
     name: 'Choose', who: 'Model', icon: 'route',
-    text: 'A second model sees the ledger as codes and numbers, never anyone’s words. It picks tools: ask, correct, trace, write again, or hand over to you.',
+    text: 'A second model picks the next step. It never sees anyone’s words.',
     show: <Code>{'p6  outdated  time=other(9:30)  place=new\np7  outdated  time=other(9:30)  place=new  named-a-source\n\ntime 9:30 held by p6, p7, p8, p9, p10; source: p6\n\n→ correct p6   "one source is misleading several people"'}</Code>,
   },
   {
     name: 'Refuse', who: 'Code', icon: 'close',
-    text: 'Every action passes a rule check. A refused action goes back to the model with the reason, and it gets up to three turns to do better.',
+    text: 'Rules block bad moves and say why.',
     show: (
       <ul className="gate">
         <li data-ok="yes"><Icon name="check" /> <b>correct Rohan</b> <span>Allowed</span></li>
@@ -88,7 +88,7 @@ const STEPS: { name: string; who: 'Model' | 'Code'; icon: IconName; text: string
   },
   {
     name: 'Act and wait', who: 'Code', icon: 'send',
-    text: 'Messages go out once each. A timer on the server wakes the agent again, whether or not a browser is open.',
+    text: 'One message each, then the agent sleeps until it’s needed.',
     show: (
       <div className="artefact-chat">
         <p className="bubble" data-from="agent">Hi Rohan. Physics practical has moved. It is now 8:30 AM, Block C. In your own words, what time will you be there?</p>

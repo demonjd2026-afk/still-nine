@@ -46,7 +46,7 @@ function toItem(m: MessageView, p: PersonView, when: (at: number) => string): Ch
 
 const HOLDS = { new: 'Correct', old: 'Old plan', other: 'Never announced', unknown: 'Not proven' } as const;
 
-export function PersonPanel({ view, p, when, asThem, foot, onClose, onStep, onReached }: { view: RoomView; p: PersonView; when: (at: number) => string; asThem: boolean; foot: ReactNode; onClose: () => void; onStep: (by: 1 | -1) => void; onReached: () => void }) {
+export function PersonPanel({ view, p, when, asThem, foot, onClose, onStep, onReached }: { view: RoomView; p: PersonView; when: (at: number) => string; asThem: boolean; foot: ReactNode; onClose: () => void; onStep: (by: 1 | -1) => void; onReached?: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => close.current?.focus({ preventScroll: true }), []);
   const glass = onTheGlass(p).slice(0, 7);
@@ -90,7 +90,7 @@ export function PersonPanel({ view, p, when, asThem, foot, onClose, onStep, onRe
           })}
         </dl>
         {p.heardFrom && <p>They heard it from {p.heardFrom}.</p>}
-        {p.status === 'handed' && !p.reached && (
+        {p.status === 'handed' && !p.reached && onReached && (
           <button type="button" className="button" onClick={onReached}>
             <Icon name="check" /> I called them
           </button>
