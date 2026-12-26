@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "still-nine",
+  "main": "src/server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist/client", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
+  "ai": { "binding": "AI", "remote": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "METER", "class_name": "Meter" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Meter"] }],
+  "vars": {
+    "READER_MODELS": "@cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "OPERATOR_MODELS": "@cf/openai/gpt-oss-120b,@cf/google/gemma-4-26b-a4b-it",
+    "DAILY_MODEL_CALLS": "1200"
+  },
+  "observability": { "enabled": true }
+}
