@@ -4,8 +4,6 @@ import { useTheme } from '../hooks.ts';
 import { go, Link, useRoute } from '../router.tsx';
 import { Icon, Mark } from './Icon.tsx';
 
-export const REPO = 'https://github.com/demonjd2026-afk/still-nine';
-
 const TABS = [
   { href: '/', name: 'Home', icon: 'home' },
   { href: '/demo', name: 'Live demo', icon: 'building' },
@@ -62,9 +60,6 @@ export function Header({ over = false }: { over?: boolean }) {
         </Link>
         <Tabs where="top" />
         <div className="header-end">
-          <a className="header-code" href={REPO}>
-            <Icon name="code" size={18} /> <span>Code</span>
-          </a>
           <button className="icon-button" onClick={flip} aria-label={theme === 'dark' ? 'Use the light theme' : 'Use the dark theme'}>
             <motion.span key={theme} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} style={{ display: 'grid' }}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
@@ -90,7 +85,6 @@ export function Footer() {
         ))}
       </div>
       <div className="footer-main">
-        <p className="footer-name">Still Nine</p>
         <div className="footer-ask">
           <p>Think you can fool it?</p>
           <Link className="button button-big" href="/demo#live">
