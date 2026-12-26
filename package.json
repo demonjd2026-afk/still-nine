@@ -7,6 +7,7 @@
   "description": "An agent that finds who still believes the old plan after a change, and works until everyone has the new one.",
   "scripts": {
     "dev": "vite",
+    "server": "wrangler dev -c offline/wrangler.jsonc --port 8791",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -22,7 +23,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/workers-types": "^5.20261223.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -31,5 +31,8 @@
     "vite": "^8.4.6",
     "vitest": "^4.1.12",
     "wrangler": "^4.177.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
