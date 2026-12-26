@@ -13,7 +13,7 @@ const person = (id: string, name = `${id} X`, stake: 1 | 2 | 3 = 1) => freshPers
 const find = (fact: string, verdict: 'new' | 'old' | 'other' | 'unknown', value: string | null = verdict) => ({ fact, verdict, value, quote: 'q', because: '' });
 const said = (p: PersonState, time: 'new' | 'old' | 'other' | 'unknown', place: 'new' | 'old' | 'other' | 'unknown', value?: string) =>
   applyReply(p, [find('time', time, value ?? time), find('place', place)]);
-const situation = (people: PersonState[], over: Partial<Situation> = {}): Situation => ({ plan, people, strays: findStrays(people, plan.facts), callsUsed: 0, roundsLeft: 10, ...over });
+const situation = (people: PersonState[], over: Partial<Situation> = {}): Situation => ({ plan, people, strays: findStrays(people, plan.facts), callsUsed: 0, round: 1, roundsLeft: 10, ...over });
 
 describe('the ledger', () => {
   it('needs every fact before anyone is current', () => {
@@ -92,6 +92,18 @@ describe('the policy gate', () => {
     expect(gate({ tool: 'correct', person: 'a' }, situation([{ ...said(person('a'), 'old', 'old'), awaitingSince: 5 }])).ok).toBe(false);
   });
   it('leaves current people alone', () => expect(gate({ tool: 'ask', person: 'a' }, situation([said(person('a'), 'new', 'new')])).ok).toBe(false));
+  it('never calls someone who has just been messaged', () => {
+    const p = { ...applySilence(applySilence(person('a'))), tries: 2, awaitingSince: 5 };
+    expect(gate({ tool: 'call', person: 'a' }, situation([p])).ok).toBe(false);
+  });
+  it('fixes the source before the people it misled, then stops waiting', () => {
+    const src = said(person('s', 'Rohan Nair'), 'other', 'new', '9:30');
+    const misled = { ...said(person('m', 'Meera Pillai'), 'other', 'new', '9:30'), heardFrom: 'Rohan' };
+    expect(gate({ tool: 'correct', person: 'm' }, situation([src, misled])).ok).toBe(false);
+    expect(gate({ tool: 'correct', person: 's' }, situation([src, misled])).ok).toBe(true);
+    expect(gate({ tool: 'correct', person: 'm' }, situation([src, misled], { roundsLeft: 3 })).ok).toBe(true);
+    expect(gate({ tool: 'correct', person: 'm' }, situation([{ ...src, tries: 3 }, misled])).ok).toBe(true);
+  });
   it('offers only actions the gate would allow', () => {
     const s = situation([said(person('a'), 'old', 'old'), said(person('b'), 'unknown', 'unknown'), applySilence(person('c'))]);
     for (const p of s.people) for (const o of options(p, s)) expect(gate({ tool: o.tool, person: p.id }, s).ok).toBe(true);

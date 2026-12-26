@@ -65,6 +65,8 @@ export interface PersonState {
   lastTool: ActionTool | null;
   /** Already asked where a shared wrong value came from. */
   traced: boolean;
+  /** Round in which they became current. */
+  currentIn: number | null;
   /** Set when a reply says the plan changed again. Only the organiser can act on it. */
   flagged: boolean;
 }

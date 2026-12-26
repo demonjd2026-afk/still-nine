@@ -46,6 +46,7 @@ export function freshPerson(base: Pick<PersonState, 'id' | 'name' | 'role' | 'st
     silentRounds: 0,
     lastTool: null,
     traced: false,
+    currentIn: null,
     flagged: false,
   };
 }

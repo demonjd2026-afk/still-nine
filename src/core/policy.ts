@@ -9,6 +9,8 @@ export interface Situation {
   people: PersonState[];
   strays: Stray[];
   callsUsed: number;
+  /** Counts the agent's wake-ups. */
+  round: number;
   /** Follow-up rounds that still fit before the deadline. */
   roundsLeft: number;
 }
@@ -23,19 +25,20 @@ export function gate(action: Pick<Action, 'tool' | 'person'>, s: Situation): { o
   if (!p) return no('No such person.');
   if (p.status === 'current') return no('They already have the new plan. Leave them alone.');
   if (p.status === 'handed') return no('They are already on the call list.');
+  if (p.awaitingSince !== null) return no('They have not had time to answer the last message.');
   if (action.tool === 'call') {
     if (s.callsUsed >= s.plan.callBudget) return no('The organiser has no calls left.');
     const triedEnough = p.tries >= 2 || p.silentRounds >= 2 || s.roundsLeft <= 1;
     return triedEnough ? { ok: true } : no('Too early for a call. Try messages first.');
   }
-  if (p.awaitingSince !== null) return no('They have not had time to answer the last message.');
   if (p.tries >= MAX_TRIES) return no('Three follow-ups is the limit.');
   if (s.roundsLeft < 1) return no('Too close to the deadline for another message.');
   switch (action.tool) {
     case 'ask':
       return p.status === 'outdated' ? no('We already know they are wrong. Correct them.') : p.replies === 0 ? no('They have not replied yet. Resend instead.') : { ok: true };
     case 'correct':
-      return p.status === 'outdated' ? { ok: true } : no('Nothing they said is wrong.');
+      if (p.status !== 'outdated') return no('Nothing they said is wrong.');
+      return canWaitForSource(p, s) ? no('Somebody else misled them. Deal with that person first and give it one round.') : { ok: true };
     case 'resend':
       return p.replies === 0 ? { ok: true } : no('They have replied, so a resend tells us nothing.');
     case 'trace': {
@@ -98,7 +101,8 @@ export function canWaitForSource(p: PersonState, s: Situation): boolean {
   if (holders.some((x) => x.id !== p.id && x.traced && x.awaitingSince !== null)) return true;
   if (!stray.source || stray.source === p.id) return false;
   const source = s.people.find((x) => x.id === stray.source);
-  return source?.status === 'outdated' && source.tries < 2;
+  if (source?.status === 'current') return source.currentIn !== null && s.round - source.currentIn <= 1;
+  return source?.status === 'outdated' && source.tries < 3;
 }
 
 /** What code would do on its own. The model may do better, and this covers for it when it cannot. */
