@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://still-nine.jayanthdolai.workers.dev"><strong>Live app</strong></a> ·
   <a href="https://youtu.be/QQzaECcL1F4"><strong>Demo video (2:35)</strong></a> ·
+  <a href="docs/still-nine-presentation.pdf"><strong>Presentation</strong></a> ·
   <a href="#how-it-works"><strong>How it works</strong></a> ·
   <a href="#evaluation"><strong>Results</strong></a> ·
   <a href="#run-it"><strong>Run it</strong></a>
@@ -26,6 +27,10 @@
 ## Demo video
 
 **[▶ Watch on YouTube (2:35)](https://youtu.be/QQzaECcL1F4)**: join a live run and try to fool the agent, watch it trace a wrong time back to one person, use it for your own change, then see how it works and the measured results. The live scenes are real sessions from the live site, re-timed to fit the narration.
+
+## Presentation
+
+Nine slides on the problem, the solution, the measured results and the tech stack: [PDF](docs/still-nine-presentation.pdf), [PowerPoint](docs/still-nine-presentation.pptx) or [HTML](docs/still-nine-presentation.html) (download it and open it in a browser).
 
 ## Try it
 
