@@ -56,12 +56,21 @@ export class Meter extends DurableObject<Env> {
     this.sql.exec('INSERT OR IGNORE INTO done VALUES (?)', what);
   }
 
+  /** An answer quotes the reply it was read from, so it is kept no longer than a day. */
   recall(key: string): string | null {
-    return this.sql.exec<{ answer: string }>('SELECT answer FROM cache WHERE key = ?', key).toArray()[0]?.answer ?? null;
+    return this.sql.exec<{ answer: string }>('SELECT answer FROM cache WHERE key = ? AND at > ?', key, Date.now() - DAY).toArray()[0]?.answer ?? null;
   }
 
-  remember(key: string, answer: string): void {
+  async remember(key: string, answer: string): Promise<void> {
     this.sql.exec('INSERT OR REPLACE INTO cache VALUES (?, ?, ?)', key, answer, Date.now());
     this.sql.exec('DELETE FROM cache WHERE key IN (SELECT key FROM cache ORDER BY at DESC LIMIT -1 OFFSET 5000)');
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + HOUR);
+  }
+
+  /** Clears old readings even when nobody visits. */
+  override async alarm(): Promise<void> {
+    this.sql.exec('DELETE FROM cache WHERE at <= ?', Date.now() - DAY);
+    this.sql.exec('DELETE FROM chat WHERE at < ?', Date.now() - 2 * DAY);
+    if (this.sql.exec('SELECT 1 FROM cache LIMIT 1').toArray().length) await this.ctx.storage.setAlarm(Date.now() + HOUR);
   }
 }

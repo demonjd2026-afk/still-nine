@@ -176,6 +176,7 @@ body::after { background: light-dark(#7a88b8, #8fa6e6); --arch: url("data:image/
 .watch-play { position: absolute; left: 4.8%; bottom: 7%; display: grid; place-items: center; width: clamp(3.6rem, 9%, 6rem); aspect-ratio: 0.95; padding: 0.4rem 0 0 0.3rem; border: 4px solid #7f2c3a; border-radius: 3rem 3rem 9px 9px; background: #f5a83c; color: #1c1303; box-shadow: 0 0 70px rgb(245 168 60 / 0.65); transition: transform 0.2s var(--settle); }
 .watch-play svg { fill: currentColor; }
 .watch-poster:hover .watch-play { transform: scale(1.07); }
+@media (max-width: 40rem) { .watch-play { width: 2.6rem; border-width: 3px; padding: 0.2rem 0 0 0.15rem; } .watch-play svg { width: 24px; height: 24px; } }
 @media (max-width: 78rem) and (min-width: 52.01rem) { .tabs-top a { padding: 0 0.75rem; } .tabs-top svg { display: none; } }
 
 .side-list button > span:not(.tab-pill) { white-space: nowrap; }

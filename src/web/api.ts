@@ -52,12 +52,12 @@ export const api = {
   join: (r: RoomRef, name: string) => call<{ person: string; token: string }>(`rooms/${r.id}/join`, { json: { name }, headers: key(r) }),
   links: (r: RoomRef) => call<{ person: string; token: string }[]>(`rooms/${r.id}/links`, { headers: key(r) }),
   reached: (r: RoomRef, person: string) => call(`rooms/${r.id}/reached`, { json: { person }, headers: key(r) }),
-  recipient: (room: string, token: string) => call<RecipientView>(`r/${room}/${token}`),
-  reply: (room: string, token: string, text: string) => call(`r/${room}/${token}`, { json: { text } }),
+  recipient: (room: string, token: string) => call<RecipientView>(`r/${room}`, { headers: { 'X-Reply-Token': token } }),
+  reply: (room: string, token: string, text: string) => call(`r/${room}`, { json: { text }, headers: { 'X-Reply-Token': token } }),
   evaluate: (i: number) => call<EvalAnswer>(`eval/${i}`),
 };
 
-/** Room keys and private tokens live after the #, which browsers never send to a server. */
+/** Room keys and private tokens live after the #, which browsers leave out of the page request. */
 export const roomHref = (r: RoomRef, kind: 'room' | 'run' = 'room') => `/${kind}#${r.id}.${r.key}`;
 export const replyHref = (room: string, token: string) => `${location.origin}/reply#${room}.${token}`;
 

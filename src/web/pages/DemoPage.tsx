@@ -59,14 +59,14 @@ function Launch() {
 }
 
 /** The id from the video's YouTube address, and the second each part starts. Until it is set, the page has no video tab. */
-const VIDEO: string | null = null;
+const VIDEO: string | null = 'QQzaECcL1F4';
 const PARTS = [
   { at: 0, name: 'The problem' },
-  { at: 32, name: 'Run it live' },
-  { at: 58, name: 'Try to fool it' },
-  { at: 90, name: 'Trace the rumour' },
-  { at: 110, name: 'Use your own change' },
-  { at: 130, name: 'Why it holds' },
+  { at: 29, name: 'Run it live' },
+  { at: 52, name: 'Try to fool it' },
+  { at: 75, name: 'Trace the rumour' },
+  { at: 98, name: 'Use your own change' },
+  { at: 114, name: 'Why it holds' },
 ] as const;
 
 const TABS = [

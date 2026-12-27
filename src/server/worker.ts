@@ -148,16 +148,18 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
   }
 
   if (area === 'r') {
-    if (!id || !action || !/^[\w-]{16}$/.test(id) || !/^[\w-]{24}$/.test(action)) return problem('This link is not valid. Open it again from the message you were sent.', 404);
+    // The token comes in a header, because addresses are written to request logs.
+    const token = request.headers.get('X-Reply-Token') ?? '';
+    if (!id || !/^[\w-]{16}$/.test(id) || !/^[\w-]{24}$/.test(token)) return problem('This link is not valid. Open it again from the message you were sent.', 404);
     if (post) {
       const input = await body(request, z.object({ text: z.string().trim().min(1).max(MAX_REPLY) }));
       if (input instanceof Response) return input;
       const limited = await overLimit(request, env, 'reply');
       if (limited) return limited;
-      const result = await room(id).reply(action, input.text);
+      const result = await room(id).reply(token, input.text);
       return result === 'ok' ? json({ ok: true }) : problem(result === 'full' ? 'You have sent the most replies this link allows.' : 'This link is no longer open.', 410);
     }
-    const view = await room(id).recipient(action);
+    const view = await room(id).recipient(token);
     return view ? json(view) : problem('This link is not valid, or it has expired.', 404);
   }
 

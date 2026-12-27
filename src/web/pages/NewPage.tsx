@@ -201,7 +201,7 @@ export function NewPage() {
                 {create.busy ? 'Setting up' : 'See the announcement'}
               </button>
               {create.error && <p className="error">{create.error}</p>}
-              <p className="fine">Each person gets a private link that you send on WhatsApp or anywhere else. They need no account. Everything is deleted after a day.</p>
+              <p className="fine">Each person gets a private link that you send on WhatsApp or anywhere else. They need no account. Everything is deleted a day after it finishes.</p>
             </>
           )}
         </form>

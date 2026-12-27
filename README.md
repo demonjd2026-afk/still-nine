@@ -1,20 +1,37 @@
-<div align="center">
+<p align="center">
+  <a href="https://youtu.be/QQzaECcL1F4"><img src="docs/thumbnail.jpg" alt="Watch the Still Nine demo on YouTube: everyone said ok, one is wrong" width="820"></a>
+</p>
 
-# Still Nine
+<h1 align="center">Still Nine</h1>
 
-**Everyone said ok. Someone is still coming at nine.**
+<p align="center"><strong>Everyone said ok. Someone is still coming at nine.</strong></p>
 
-[![check](https://github.com/demonjd2026-afk/still-nine/actions/workflows/check.yml/badge.svg)](https://github.com/demonjd2026-afk/still-nine/actions/workflows/check.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-7c2f35)](LICENSE)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-2f7fa8)
-![Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-e08a1c)
-![AI Agent Hackathon 2026](https://img.shields.io/badge/built%20for-AI%20Agent%20Hackathon%202026-2f8a6b)
+<p align="center">
+  <a href="https://still-nine.jayanthdolai.workers.dev"><strong>Live app</strong></a> ·
+  <a href="https://youtu.be/QQzaECcL1F4"><strong>Demo video (2:35)</strong></a> ·
+  <a href="#how-it-works"><strong>How it works</strong></a> ·
+  <a href="#evaluation"><strong>Results</strong></a> ·
+  <a href="#run-it"><strong>Run it</strong></a>
+</p>
 
-</div>
+<p align="center">
+  <a href="https://github.com/demonjd2026-afk/still-nine/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/demonjd2026-afk/still-nine/actions/workflows/check.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-7c2f35"></a>
+  <a href="https://youtu.be/QQzaECcL1F4"><img alt="Demo video on YouTube" src="https://img.shields.io/badge/demo%20video-YouTube-FF0000?logo=youtube&logoColor=white"></a>
+  <img alt="TypeScript, strict" src="https://img.shields.io/badge/TypeScript-strict-2f7fa8">
+  <img alt="Runs on Cloudflare Workers" src="https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-e08a1c">
+  <img alt="Built for AI Agent Hackathon 2026" src="https://img.shields.io/badge/built%20for-AI%20Agent%20Hackathon%202026-2f8a6b">
+</p>
 
-**Live: [still-nine.jayanthdolai.workers.dev](https://still-nine.jayanthdolai.workers.dev)**. No account needed. Open **Watch the demo**, choose **Run it live** and press **Approve and start**.
+## Demo video
 
-Short on time? The **Watch the demo** page plays back a real run from 27 December 2026, recorded update by update and unedited. **Run it live** starts a new one.
+**[▶ Watch on YouTube (2:35)](https://youtu.be/QQzaECcL1F4)**: join a live run and try to fool the agent, watch it trace a wrong time back to one person, use it for your own change, then see how it works and the measured results. The live scenes are real sessions from the live site, re-timed to fit the narration.
+
+## Try it
+
+Open the [live app](https://still-nine.jayanthdolai.workers.dev). No account needed. Go to **Watch the demo**, choose **Run it live** and press **Approve and start**.
+
+Short on time? **Replay**, on the same page, plays back a real run from 27 December 2026, recorded update by update and unedited. The people in the demo are invented. The reading, deciding and following up are real.
 
 ## The problem
 
@@ -27,7 +44,7 @@ Tools for this count replies. A reply shows that a message arrived. It doesn't s
 Still Nine is an AI agent that finds who still believes the old plan and works until everyone has the new one.
 
 1. You write the change in your own words and approve the first message.
-2. People answer in their own words, on a private link or in Telegram.
+2. People answer in their own words, on a private link, or in Telegram if you connect a bot.
 3. The agent works out what each person believes and decides who to help next, and how: ask an open question, correct them, write again, trace a wrong value to its source, or hand them to you.
 4. It stops when everyone has the new plan, or gives you a short list of people to call.
 
@@ -52,6 +69,14 @@ If five people say 9:30 and nobody announced 9:30, correcting them one by one tr
 | Remember, wait and wake up again | Durable Object alarm | [`room.ts`](src/server/room.ts) |
 
 `src/core` has no network or storage code, so all of it can be tested without a server or a model.
+
+| Part | Built with |
+|---|---|
+| Site and API | Cloudflare Workers, TypeScript |
+| One room per change, with its own storage and alarm | Durable Objects with SQLite |
+| Reading replies | Workers AI, `gemma-4-26b-a4b-it`, then `llama-3.3-70b-instruct-fp8-fast` if it fails |
+| Choosing actions | Workers AI, `gpt-oss-120b`, then `gemma-4-26b-a4b-it` if it fails |
+| Interface | React, Vite, Radix Tabs, Motion, and Three.js for the building on the home page |
 
 ### Where it stops
 
@@ -114,22 +139,22 @@ We wrote both the replies and the labels, so the results show how it behaves on 
 | A reply gives the agent orders | The model that reads replies has no tools. The model that acts never sees a reply |
 | The model invents a fact | The quote must be in the reply and must contain the value, or the claim is dropped |
 | The model writes something unsafe | Links, phone numbers, other people's names, wrong values and leading questions are refused, and a standard message goes out |
-| Someone guesses a private link | Links carry a signed token, are compared in constant time and stay after the `#`, so they never reach a server log |
+| Someone guesses a private link | Each link carries a signed token, compared in constant time. It sits after the `#`, and the page sends it in a header, so it is kept out of request addresses |
 | Someone opens another organiser's room | Each room has its own key and its own storage |
 | Forged Telegram updates | Every update must carry a secret that only Telegram was given |
 | Script hidden in a name or reply | Text is only ever rendered as text, under a strict content security policy |
 | Someone runs up the bill | Limits per visitor and per link, plus a daily model budget |
 
-Rooms, replies and links are deleted after a day.
+A room, with its replies and links, is deleted a day after its change finishes, or a day after it was made if it never starts. Model readings are cached to save calls and are deleted after about a day.
 
 ## Tested, and not tested
 
-- **Tested:** time and place matching, reply checks, the ledger, rumour tracing, the rule check, the agent loop against scripted models, and the Telegram request handling. The full demo, live rooms and a Telegram conversation were also run by hand. The demo was run on the deployed site with the real models, and Telegram only against a mock server.
-- **Not tested:** real students or real events, languages other than English and Hinglish, and more than 40 people in a room.
+- **Tested:** time and place matching, reply checks, the ledger, rumour tracing, the rule check, the agent loop against scripted models, and the Telegram request handling. The full demo and rooms for a user's own change were also run by hand on the deployed site with the real models. Telegram was tried only against a mock server.
+- **Not tested:** Telegram with a real bot, real students or real events, languages other than English and Hinglish, and more than 40 people in a room.
 
 ## Limits
 
-- It can't send WhatsApp messages by itself. That needs Meta's business approval. You send people their link, or they connect Telegram.
+- It can't send WhatsApp messages by itself. That needs Meta's business approval. You send people their link. The live site has no Telegram bot connected.
 - It compares up to three details and reads times best.
 - The numbers that rank people are set by hand. They decide who is helped first, never who is done.
 

@@ -37,7 +37,7 @@ export function ReplyPage() {
         <Mark size={44} />
         <h1>{view?.title ?? 'Still Nine'}</h1>
         {view && <p>Hello {view.name}. Something about this changed. Say what you now have planned, in your own words, so nobody turns up at the wrong time or place.</p>}
-        <p className="fine">An AI agent reads what you write to check that you have the right plan. The organiser can see it too. It is deleted within a day.</p>
+        <p className="fine">An AI agent reads what you write to check that you have the right plan. The organiser can see it too. It is deleted a day after this is finished.</p>
       </header>
       <section className="reply-window" aria-label="Messages">
         {problem && !view && <p className="notice">{problem}</p>}
