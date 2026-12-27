@@ -75,7 +75,7 @@ const TABS = [
   { id: 'live', name: 'Run it live', icon: 'send' } as const,
 ];
 
-/** YouTube is only contacted once someone presses play. */
+/** YouTube is only contacted once someone presses play. It refuses to play (error 153) unless it is told which site is asking. */
 function Video({ from, onPlay }: { from: number | null; onPlay: (at: number) => void }) {
   return (
     <div className="watch-screen">
@@ -87,7 +87,7 @@ function Video({ from, onPlay }: { from: number | null; onPlay: (at: number) => 
           </span>
         </button>
       ) : (
-        <iframe key={from} src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&rel=0&start=${from}`} title="Still Nine demo video" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
+        <iframe key={from} src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&rel=0&start=${from}`} title="Still Nine demo video" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
       )}
     </div>
   );
