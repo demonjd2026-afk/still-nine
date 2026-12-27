@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { announcement } from '../../core/messages.ts';
 import { DEMO_PLAN } from '../../demo/cast.ts';
 import { useDemo, type DemoKind } from '../demo.ts';
@@ -75,19 +75,67 @@ const TABS = [
   { id: 'live', name: 'Run it live', icon: 'send' } as const,
 ];
 
+const YOUTUBE = 'https://www.youtube-nocookie.com';
+
+/** Where the video should start, and how to move it once it is playing. */
+interface Film {
+  from: number | null;
+  /** The second the video is at now, as YouTube reports it. */
+  at: number | null;
+  start: (at: number) => void;
+  setAt: (at: number) => void;
+  frame: React.RefObject<HTMLIFrameElement | null>;
+}
+
+/** YouTube's player reports its time by message, so the page needs none of YouTube's own script. */
+function useFilm(): Film {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [from, setFrom] = useState<number | null>(null);
+  const [at, setAt] = useState<number | null>(null);
+  const start = (to: number) => {
+    const player = frame.current?.contentWindow;
+    if (player && at !== null) {
+      for (const [func, args] of [['seekTo', [to, true]], ['playVideo', []]] as const) player.postMessage(JSON.stringify({ event: 'command', func, args }), YOUTUBE);
+    } else setFrom(to);
+    if (at !== null) setAt(to);
+  };
+  return { from, at, start, setAt, frame };
+}
+
 /** YouTube is only contacted once someone presses play. It refuses to play (error 153) unless it is told which site is asking. */
-function Video({ from, onPlay }: { from: number | null; onPlay: (at: number) => void }) {
+function Video({ film: { from, start, setAt, frame } }: { film: Film }) {
+  useEffect(() => {
+    if (from === null) return;
+    // The player starts reporting only after it is asked, and it may not be ready the first time.
+    const ask = setInterval(() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'demo', channel: 'widget' }), YOUTUBE), 400);
+    const hear = (e: MessageEvent) => {
+      if (e.origin !== YOUTUBE || e.source !== frame.current?.contentWindow || typeof e.data !== 'string') return;
+      try {
+        const time = (JSON.parse(e.data) as { info?: { currentTime?: unknown } }).info?.currentTime;
+        if (typeof time !== 'number') return;
+        clearInterval(ask);
+        setAt(time);
+      } catch {
+        // Not a message for this page.
+      }
+    };
+    addEventListener('message', hear);
+    return () => {
+      clearInterval(ask);
+      removeEventListener('message', hear);
+    };
+  }, [from, frame, setAt]);
   return (
     <div className="watch-screen">
       {from === null ? (
-        <button type="button" className="watch-poster" onClick={() => onPlay(0)} aria-label="Play the demo video">
+        <button type="button" className="watch-poster" onClick={() => start(0)} aria-label="Play the demo video">
           <img src="/demo-poster.jpg" alt="" width="1536" height="864" />
           <span className="watch-play">
             <Icon name="play" size={44} />
           </span>
         </button>
       ) : (
-        <iframe key={from} src={`https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&rel=0&start=${from}`} title="Still Nine demo video" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
+        <iframe ref={frame} key={from} src={`${YOUTUBE}/embed/${VIDEO}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${from}`} title="Still Nine demo video" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
       )}
     </div>
   );
@@ -98,7 +146,9 @@ export function DemoPage() {
   const box = useRef<HTMLDivElement>(null);
   const play = usePlayback(box);
   const [tab, setTab] = useState<string>(() => (location.hash === '#live' ? 'live' : VIDEO ? 'video' : 'replay'));
-  const [from, setFrom] = useState<number | null>(null);
+  const film = useFilm();
+  const reached = film.at ?? film.from;
+  const part = reached === null ? undefined : PARTS.findLast((p) => p.at <= reached);
   const [picked, setPicked] = useState<string | null>(null);
   const { view, replay } = play;
   const person = view?.people.find((p) => p.id === picked);
@@ -109,7 +159,7 @@ export function DemoPage() {
       <main className="room-main">
         <div className="stage stage-player">
           <h1 className="sr-only">Watch the demo</h1>
-          {tab === 'video' && <Video from={from} onPlay={setFrom} />}
+          {tab === 'video' && <Video film={film} />}
           <Player hidden={tab === 'video'} play={play} box={box} picked={picked} onPick={(id) => (setPicked((x) => (x === id ? null : id)), setTab('replay'))} />
         </div>
         <div className="side">
@@ -142,7 +192,7 @@ export function DemoPage() {
                       <ol className="chapters">
                         {PARTS.map((p) => (
                           <li key={p.at}>
-                            <button type="button" aria-current={from === p.at || undefined} onClick={() => setFrom(p.at)}>
+                            <button type="button" aria-current={p === part || undefined} data-past={(reached !== null && p.at <= reached) || undefined} onClick={() => film.start(p.at)}>
                               <span>{p.name}</span>
                               <time>{`${Math.floor(p.at / 60)}:${String(p.at % 60).padStart(2, '0')}`}</time>
                             </button>
